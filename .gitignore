@@ -1,0 +1,4 @@
+.cert_local/
+.DS_Store
+__pycache__/
+*.pyc
