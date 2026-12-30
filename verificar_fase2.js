@@ -1345,6 +1345,246 @@ function crearMiniDomDesdeHtml(html) {
     assert.strictEqual(fp3Semi, 0, '0 falsos positivos con ±1 semitono en acordes de 3 notas');
   });
 
+  // 13. Desplazamiento continuo 60 fps (Modo Espera + Modo Escucha), persistencia de nombres en partitura y 0 choques yDedo
+  await probarAsync('F2.13 — Desplazamiento continuo fluido (calcularXContinuoPartitura, Modo Espera al 50% de blanca, Modo Escucha con cambio de bucle y BPM en vuelta >= 1), persistencia de mostrarNombresPartitura y 0 choques yDedo en los 18 arreglos', async function () {
+    assert.strictEqual(typeof PianoCore.calcularXContinuoPartitura, 'function');
+    assert.strictEqual(typeof PianoCore.construirCronogramaDemo, 'function');
+    assert.strictEqual(typeof PianoCore.evaluarEstadoDemoEnTiempo, 'function');
+
+    // 1) Monotonía estricta en progreso ∈ [0, 0.25, 0.5, 0.75, 1] y proporcionalidad blanca (2t) > negra (1t)
+    const cinco = PianoCore.obtenerCancionPorId('cinco-dedos');
+    const geomCinco = PianoCore.calcularGeometriaPartitura(cinco, { modoMano: 'derecha' });
+    assert.ok(Array.isArray(geomCinco.pasos) && geomCinco.pasos.length > 5, 'geomPartitura.pasos debe existir con x y xFin');
+
+    const pasoNegra = geomCinco.pasos[0];
+    const pasoBlanca = geomCinco.pasos[4];
+    assert.strictEqual(pasoNegra.tiempos, 1);
+    assert.strictEqual(pasoBlanca.tiempos, 2);
+
+    const muestras = [0, 0.25, 0.5, 0.75, 1];
+    let prevX = -Infinity;
+    for (const p of muestras) {
+      const xP = PianoCore.calcularXContinuoPartitura(geomCinco, 4, p, 'derecha');
+      assert.ok(xP > prevX, 'calcularXContinuoPartitura debe ser estrictamente monótona creciente en progreso=' + p);
+      prevX = xP;
+    }
+    assert.strictEqual(
+      PianoCore.calcularXContinuoPartitura(geomCinco, 0, 1, 'derecha'),
+      PianoCore.calcularXContinuoPartitura(geomCinco, 1, 0, 'derecha'),
+      'Cero discontinuidad al pasar de (paso 0, 1.0) a (paso 1, 0.0)'
+    );
+
+    const distNegra = pasoNegra.xFin - pasoNegra.x;
+    const distBlanca = pasoBlanca.xFin - pasoBlanca.x;
+    assert.ok(
+      distBlanca >= distNegra * 1.75,
+      'Una blanca (2t) debe avanzar proporcionalmente más distancia (~2x) que una negra (1t): blanca=' + distBlanca + ' vs negra=' + distNegra
+    );
+
+    // 2) Modo Espera: mantener blanca (2t a 60 BPM = 2.0 s) durante 1.0 s (50%) sitúa la partitura en el punto medio exacto
+    const mEsp = PianoCore.crearMotorPractica({
+      cancionId: 'canon-pachelbel',
+      modoMano: 'derecha',
+      storage: crearStorageMemoria()
+    });
+    mEsp.cambiarBpm(60);
+    const geomCanon = PianoCore.calcularGeometriaPartitura(mEsp.obtenerEstado().cancion, { modoMano: 'derecha' });
+    for (let k = 0; k < 20; k++) {
+      mEsp.procesarTick({ dt: 0.05, notasTactiles: [64], microActivo: false });
+    }
+    const estMitad = mEsp.obtenerEstado();
+    assert.strictEqual(estMitad.indiceEvento, 0, 'Al 50% de la blanca sigue en el paso 0');
+    assert.ok(Math.abs(estMitad.progreso - 0.5) < 0.02, 'El progreso debe ser ~0.50 (obtenido: ' + estMitad.progreso + ')');
+    const xMitad = PianoCore.calcularXContinuoPartitura(geomCanon, estMitad.indiceEvento, estMitad.progreso, 'derecha');
+    const xEsperadoMitad = (geomCanon.pasos[0].x + geomCanon.pasos[0].xFin) * 0.5;
+    assert.ok(
+      Math.abs(xMitad - xEsperadoMitad) < 2.0,
+      'Al 50% de una blanca la partitura debe estar en el punto medio exacto (' + xMitad + ' vs ' + xEsperadoMitad + ')'
+    );
+
+    // 3) Modo Escucha: cronograma continuo a BPM dado + prueba real en UI de ampliación de bucle (c. 1–2 → c. 1–3) y cambio de BPM en vuelta >= 1 sin re-ataque
+    const pasosCanon = mEsp.obtenerEstado().pasos;
+    const crono = PianoCore.construirCronogramaDemo(pasosCanon, 60, { activo: false }, 0);
+    const ev05 = PianoCore.evaluarEstadoDemoEnTiempo(crono, 0.5);
+    const ev10 = PianoCore.evaluarEstadoDemoEnTiempo(crono, 1.0);
+    const ev25 = PianoCore.evaluarEstadoDemoEnTiempo(crono, 2.5);
+    assert.strictEqual(ev05.indicePaso, 0);
+    assert.ok(Math.abs(ev05.progreso - 0.25) < 1e-6);
+    assert.strictEqual(ev10.indicePaso, 0);
+    assert.ok(Math.abs(ev10.progreso - 0.50) < 1e-6);
+    assert.strictEqual(ev25.indicePaso, 1);
+    assert.ok(Math.abs(ev25.progreso - 0.25) < 1e-6);
+
+    const xDemo05 = PianoCore.calcularXContinuoPartitura(geomCanon, ev05.indicePaso, ev05.progreso, 'derecha');
+    const xDemo10 = PianoCore.calcularXContinuoPartitura(geomCanon, ev10.indicePaso, ev10.progreso, 'derecha');
+    const xDemo25 = PianoCore.calcularXContinuoPartitura(geomCanon, ev25.indicePaso, ev25.progreso, 'derecha');
+    assert.ok(xDemo05 < xDemo10 && xDemo10 < xDemo25);
+
+    const cronoBucle = PianoCore.construirCronogramaDemo(pasosCanon, 60, { activo: true, pasoInicio: 0, pasoFin: 1 }, 0);
+    const evVuelta = PianoCore.evaluarEstadoDemoEnTiempo(cronoBucle, 4.5);
+    assert.strictEqual(evVuelta.terminado, false);
+    assert.strictEqual(evVuelta.vuelta, 1);
+    assert.strictEqual(evVuelta.indicePaso, 0);
+    assert.ok(Math.abs(evVuelta.progreso - 0.25) < 1e-6);
+
+    // Prueba integrada en UI con reloj determinista y AudioContext simulado:
+    let relojSegMock = 0;
+    let ataquesAudio = 0;
+    function AudioContextMock() {
+      this.state = 'running';
+      this.destination = {};
+      this.addEventListener = function () {};
+      this.resume = function () { return Promise.resolve(); };
+      const self = this;
+      Object.defineProperty(this, 'currentTime', { get: function () { return relojSegMock; } });
+      this.createGain = function () {
+        return {
+          gain: { value: 0.1, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} },
+          connect() {},
+          disconnect() {}
+        };
+      };
+      this.createBiquadFilter = function () {
+        return {
+          type: 'lowpass',
+          frequency: { setValueAtTime() {} },
+          Q: { setValueAtTime() {} },
+          connect() {},
+          disconnect() {}
+        };
+      };
+      this.createOscillator = function () {
+        return {
+          type: 'sine',
+          frequency: { setValueAtTime() {} },
+          connect() {},
+          start() { ataquesAudio++; },
+          stop() {},
+          onended: null
+        };
+      };
+      return self;
+    }
+
+    const domDemo = crearMiniDomDesdeHtml(html);
+    domDemo.windowMock.AudioContext = AudioContextMock;
+    domDemo.windowMock.performance = { now: function () { return relojSegMock * 1000; } };
+    let colaRafDemo = [];
+    const ctxDemo = vm.createContext({
+      window: domDemo.windowMock,
+      document: domDemo.documentMock,
+      navigator: domDemo.windowMock.navigator,
+      performance: domDemo.windowMock.performance,
+      AudioContext: AudioContextMock,
+      requestAnimationFrame: function (cb) { colaRafDemo.push(cb); return colaRafDemo.length; },
+      setTimeout: setTimeout,
+      clearTimeout: clearTimeout,
+      console: console,
+      Float32Array: Float32Array,
+      Math: Math,
+      Date: Date,
+      Map: Map,
+      Set: Set,
+      Number: Number,
+      String: String,
+      Boolean: Boolean,
+      Array: Array,
+      Object: Object,
+      JSON: JSON,
+      Error: Error,
+      Infinity: Infinity
+    });
+    ctxDemo.globalThis = ctxDemo;
+    new vm.Script(codigoJs, { filename: 'index.html' }).runInContext(ctxDemo);
+
+    function tickDemoEn(nuevoSeg) {
+      relojSegMock = nuevoSeg;
+      const pend = colaRafDemo.slice();
+      colaRafDemo = [];
+      for (let i = 0; i < pend.length; i++) pend[i](relojSegMock * 1000);
+    }
+
+    // Abrir Ejercicio de cinco dedos (índice 0), 60 BPM, Mano derecha, bucle c. 1–2 (8 tiempos = 8.0 s) y Modo Escucha
+    domDemo.documentMock.getElementById('listaCancionesBiblioteca').children[0].click();
+    tickDemoEn(0);
+    domDemo.documentMock.getElementById('btnManoDerecha').click();
+    const sliderBpmD = domDemo.documentMock.getElementById('sliderBpm');
+    sliderBpmD.value = '60';
+    sliderBpmD.dispatchEvent({ type: 'input' });
+    domDemo.documentMock.getElementById('selBucleInicio').value = '1';
+    domDemo.documentMock.getElementById('selBucleFin').value = '2';
+    domDemo.documentMock.getElementById('chkBucleActivo').checked = true;
+    domDemo.documentMock.getElementById('chkBucleActivo').dispatchEvent({ type: 'change' });
+    domDemo.documentMock.getElementById('btnModoEscuchar').click();
+    domDemo.documentMock.getElementById('btnPlayPractica').click();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    // Avanzar a t = 8.4 s (vuelta 1, mitad del 1er paso Do4 del c. 1)
+    tickDemoEn(8.4);
+    const leyendaDemo = domDemo.documentMock.getElementById('leyendaMusicalDiscreta');
+    assert.ok(leyendaDemo.textContent.includes('Do4'), 'En vuelta 1 (t=8.4 s) debe estar tocando Do4 (c.1): ' + leyendaDemo.textContent);
+    const ataquesAntesBpm = ataquesAudio;
+
+    // Cambiar BPM (60 -> 120) en plena vuelta 1 y avanzar 20 ms: NO debe re-atacar Do4 que ya estaba sonando!
+    sliderBpmD.value = '120';
+    sliderBpmD.dispatchEvent({ type: 'input' });
+    tickDemoEn(8.42);
+    assert.strictEqual(ataquesAudio, ataquesAntesBpm, 'Cambiar BPM en vuelta >= 1 NO debe re-atacar la nota que ya estaba sonando');
+
+    // Ampliar bucle de c. 1–2 a c. 1–3 durante Modo Escucha (a 120 BPM cada compás 4/4 dura 2.0 s -> c. 3 empieza en +4.0 s desde inicio del c. 1)
+    const selFinDemo = domDemo.documentMock.getElementById('selBucleFin');
+    selFinDemo.value = '3';
+    selFinDemo.dispatchEvent({ type: 'change' });
+    tickDemoEn(8.43); // frame inmediato que sincroniza el nuevo cronograma c. 1–3 sin re-atacar Do4
+    assert.strictEqual(ataquesAudio, ataquesAntesBpm, 'Ampliar bucle conservando el paso actual tampoco re-ataca la nota que ya suena');
+    // Avanzar +4.0 s (a 120 BPM: c.1 = 2s, c.2 = 2s) -> entra en compás 3 (Fa4)!
+    tickDemoEn(12.43);
+    assert.ok(
+      leyendaDemo.textContent.includes('Fa4'),
+      'Al ampliar bucle c. 1–2 → c. 1–3 durante Modo Escucha, debe avanzar al compás 3 (Fa4): ' + leyendaDemo.textContent
+    );
+
+    // Mover inicio de bucle por delante del cursor actual (c. 4–5 estando en c. 3): debe saltar limpiamente al compás 4 (Do4)
+    const selIniDemo = domDemo.documentMock.getElementById('selBucleInicio');
+    selFinDemo.value = '5';
+    selFinDemo.dispatchEvent({ type: 'change' });
+    selIniDemo.value = '4';
+    selIniDemo.dispatchEvent({ type: 'change' });
+    const ataquesAntesSalto = ataquesAudio;
+    tickDemoEn(12.45);
+    assert.ok(leyendaDemo.textContent.includes('Do4'), 'Al mover el inicio del bucle por delante del cursor debe saltar al compás 4 (Do4): ' + leyendaDemo.textContent);
+    assert.ok(ataquesAudio > ataquesAntesSalto, 'Al saltar al nuevo inicio de bucle debe sonar su primera nota');
+
+    // 4) Persistencia de mostrarNombresPartitura en localStorage + 0 choques verticales de yDedo en los 18 arreglos
+    const stPref = crearStorageMemoria();
+    const mPref1 = PianoCore.crearMotorPractica({ cancionId: 'estrellita', storage: stPref });
+    assert.strictEqual(mPref1.obtenerEstado().mostrarNombresPartitura, true, 'Por defecto mostrarNombresPartitura es true');
+    mPref1.cambiarMostrarNombresPartitura(false);
+    assert.strictEqual(mPref1.obtenerEstado().mostrarNombresPartitura, false);
+
+    const mPref2 = PianoCore.crearMotorPractica({ storage: stPref });
+    assert.strictEqual(mPref2.obtenerEstado().mostrarNombresPartitura, false, 'mostrarNombresPartitura debe persistir y restaurarse en localStorage');
+
+    let choquesDedo = 0;
+    for (const c of PianoCore.CANCIONES) {
+      for (const niv of PianoCore.NIVELES_ORDEN) {
+        const arr = PianoCore.obtenerArregloCancion(c, niv);
+        const g = PianoCore.calcularGeometriaPartitura(arr);
+        for (const it of g.notasSol) {
+          if (it.tipo !== 'nota') continue;
+          const yExtSup = (it.tienePlica && it.direccionPlica > 0)
+            ? Math.min(it.yMasAlta, it.yFinPlica || it.yMasAlta)
+            : it.yMasAlta;
+          if (it.yDedo - 8 < 15 || it.yDedo > yExtSup - 5) {
+            choquesDedo++;
+          }
+        }
+      }
+    }
+    assert.strictEqual(choquesDedo, 0, 'Debe haber 0 choques verticales de yDedo en los 18 arreglos (detectados: ' + choquesDedo + ')');
+  });
+
   console.log('\n--------------------------------------------------------------------');
   console.log('  🎉 TODAS LAS PRUEBAS DE FASE 2 (' + totalPruebas + '/' + totalPruebas + ') PASARON EN VERDE');
   console.log('--------------------------------------------------------------------\n');
