@@ -1700,6 +1700,7 @@
           const dedosArr = Array.isArray(base.dedos) && base.dedos.length > 0
             ? base.dedos.slice()
             : (typeof base.dedo === 'number' ? [base.dedo] : []);
+          const compasReal = calcularCompasDeTiempo(tIni, tiemposPorCompas, anacrusaTiempos);
           salida.push({
             indiceEnPista: i,
             tipo: base.tipo,
@@ -1711,8 +1712,9 @@
             dedos: dedosArr,
             tiempoInicio: tIni,
             tiempoFin: tFin,
-            compas: Math.max(1, calcularCompasDeTiempo(tIni, tiemposPorCompas, anacrusaTiempos)),
-            esAnacrusa: (Number(anacrusaTiempos) || 0) > 0 && tIni < (Number(anacrusaTiempos) - 1e-6)
+            compasReal: compasReal,
+            compas: Math.max(1, compasReal),
+            esAnacrusa: compasReal === 0
           });
           cursor = tFin;
         }
@@ -1936,7 +1938,7 @@
         }
 
         const totalCompases = anacrusa > 0
-          ? Math.round((der.totalTiempos - anacrusa) / tpc)
+          ? Math.ceil((der.totalTiempos - anacrusa - 1e-4) / tpc)
           : Math.round(der.totalTiempos / tpc);
 
         const eventosRef = defNivel.eventosReferencia
@@ -1983,6 +1985,9 @@
           anacrusaTiempos: anacrusa,
           totalTiempos: der.totalTiempos,
           totalCompases: Math.max(1, totalCompases),
+          excepcionesArmonicas: Array.isArray(defNivel.excepcionesArmonicas) ? defNivel.excepcionesArmonicas.slice() : [],
+          cambiosPosicion: Array.isArray(defNivel.cambiosPosicion) ? defNivel.cambiosPosicion.slice() : [],
+          cadenciaFinalIntencionada: defNivel.cadenciaFinalIntencionada || null,
           pistas: {
             derecha: defNivel.pistas.derecha,
             izquierda: defNivel.pistas.izquierda
@@ -2006,11 +2011,17 @@
           nivel: def.nivel || 'Principiante',
           nivelId: 'principiante',
           nivelEtiqueta: 'Principiante',
+          tonalidad: def.tonalidad ? Object.assign({}, def.tonalidad) : null,
+          procedencia: def.procedencia ? Object.assign({}, def.procedencia) : null,
+          licencia: def.licencia ? Object.assign({}, def.licencia) : null,
           bpmRecomendado: base.bpmRecomendado,
           compas: base.compas,
           anacrusaTiempos: base.anacrusaTiempos,
           totalTiempos: base.totalTiempos,
           totalCompases: base.totalCompases,
+          excepcionesArmonicas: base.excepcionesArmonicas,
+          cambiosPosicion: base.cambiosPosicion,
+          cadenciaFinalIntencionada: base.cadenciaFinalIntencionada,
           pistas: base.pistas,
           secciones: base.secciones,
           eventos: base.eventos,
@@ -2027,6 +2038,9 @@
           id: cancion.id,
           titulo: cancion.titulo,
           compositor: cancion.compositor,
+          tonalidad: cancion.tonalidad || null,
+          procedencia: cancion.procedencia || null,
+          licencia: cancion.licencia || null,
           nivel: arr.nivelEtiqueta || cancion.nivel,
           nivelId: arr.nivelId || niv,
           nivelEtiqueta: arr.nivelEtiqueta || ETIQUETAS_NIVEL[niv],
@@ -2036,6 +2050,9 @@
           anacrusaTiempos: arr.anacrusaTiempos,
           totalTiempos: arr.totalTiempos,
           totalCompases: arr.totalCompases,
+          excepcionesArmonicas: arr.excepcionesArmonicas || [],
+          cambiosPosicion: arr.cambiosPosicion || [],
+          cadenciaFinalIntencionada: arr.cadenciaFinalIntencionada || null,
           pistas: arr.pistas,
           secciones: arr.secciones,
           eventos: arr.eventos,
@@ -2045,24 +2062,43 @@
 
       /* -----------------------------------------------------------------------
        * LAS 6 CANCIONES OBLIGATORIAS × 3 NIVELES REALES (18 ARREGLOS ORIGINALES)
-       * Principiante / Intermedio / Experto · Armonía real en mano izquierda
+       * Estructura preparada para Fase 3 (tonalidad, procedencia, licencia libre).
        * ----------------------------------------------------------------------- */
-      const CANCIONES = [
-        // 1. Ejercicio de cinco dedos Do–Sol (4/4)
+      const LICENCIA_PROPIA_LIBRE = {
+        codigo: 'Dominio Público (obra) · CC0-1.0 (arreglo propio)',
+        libre: true,
+        verificada: true,
+        comercial: false
+      };
+
+      const CANCIONES_DEFINIDAS = [
+        // 1. Ejercicio de cinco dedos Do–Sol (Do mayor, 4/4)
         construirCancionTresNiveles({
           id: 'cinco-dedos',
           titulo: 'Ejercicio de cinco dedos Do–Sol',
           compositor: 'Tradicional pedagógico',
           nivel: 'Iniciación',
+          tonalidad: { tonica: 'Do', tonicaClase: 0, modo: 'mayor', alteracionesArmadura: [], alteracionesPermitidas: [] },
+          procedencia: {
+            tipo: 'arreglo_propio',
+            obraOriginal: 'Estudio elemental en posición de cinco dedos (Do–Sol)',
+            compositor: 'Tradicional pedagógico',
+            catalogo: 'Dominio público / recurso pedagógico clásico',
+            fuente: 'Dominio público / tradición oral (arreglo propio original)',
+            notas: 'Arreglo didáctico original pensado para independencia inicial de dedos 1–5.'
+          },
+          licencia: LICENCIA_PROPIA_LIBRE,
           niveles: {
             principiante: {
-              descripcion: 'Do4–Sol4 y bajos con díada final',
+              descripcion: '5 dedos Do4–Sol4 y 1 nota grave por compás',
               bpmRecomendado: 72,
               compas: '4/4',
               anacrusaTiempos: 0,
+              excepcionesArmonicas: [],
+              cambiosPosicion: [],
               secciones: [
-                { id: 'subida-bajada', nombre: 'Compases 1–3: Paseo de cinco dedos', compasInicio: 1, compasFin: 3 },
-                { id: 'saltos-final', nombre: 'Compases 4–6: Saltos y díada final', compasInicio: 4, compasFin: 6 }
+                { id: 'subida-bajada', nombre: 'Compases 1–4: Paseo de cinco dedos', compasInicio: 1, compasFin: 4 },
+                { id: 'saltos-final', nombre: 'Compases 5–8: Saltos y cierre en Do', compasInicio: 5, compasFin: 8 }
               ],
               pistas: {
                 derecha: [
@@ -2073,35 +2109,41 @@
                   // c.3 (4t)
                   n('Fa4', 1, 'derecha', 4), n('Mi4', 1, 'derecha', 3), n('Re4', 1, 'derecha', 2), s(1, 'derecha'),
                   // c.4 (4t)
-                  n('Do4', 1, 'derecha', 1), n('Mi4', 1, 'derecha', 3), n('Sol4', 2, 'derecha', 5),
+                  n('Mi4', 2, 'derecha', 3), n('Do4', 2, 'derecha', 1),
                   // c.5 (4t)
-                  n('Fa4', 1, 'derecha', 4), n('Re4', 1, 'derecha', 2), n('Mi4', 2, 'derecha', 3),
+                  n('Do4', 1, 'derecha', 1), n('Mi4', 1, 'derecha', 3), n('Sol4', 2, 'derecha', 5),
                   // c.6 (4t)
+                  n('Fa4', 2, 'derecha', 4), n('Re4', 2, 'derecha', 2),
+                  // c.7 (4t)
+                  n('Mi4', 1, 'derecha', 3), n('Re4', 1, 'derecha', 2), n('Re4', 1, 'derecha', 2), s(1, 'derecha'),
+                  // c.8 (4t)
                   n('Do4', 4, 'derecha', 1)
                 ],
                 izquierda: [
-                  // c.1 (4t)
-                  n('Do3', 2, 'izquierda', 5), n('Re3', 2, 'izquierda', 4),
-                  // c.2 (4t)
-                  n('Mi3', 2, 'izquierda', 3), n('Do3', 2, 'izquierda', 5),
-                  // c.3 (4t)
-                  n('Re3', 2, 'izquierda', 4), n('Sol3', 1, 'izquierda', 1), s(1, 'izquierda'),
-                  // c.4 (4t)
-                  n('Do3', 2, 'izquierda', 5), n('Mi3', 2, 'izquierda', 3),
-                  // c.5 (4t)
-                  n('Fa3', 2, 'izquierda', 2), n('Sol3', 2, 'izquierda', 1),
-                  // c.6 (4t): díada Do3+Sol3
-                  ac(['Do3', 'Sol3'], 4, 'izquierda', [5, 1])
+                  // c.1–8: 1 redonda por compás en posición fija de 5 dedos Do3(5)–Sol3(1)
+                  n('Do3', 4, 'izquierda', 5),
+                  n('Do3', 4, 'izquierda', 5),
+                  n('Sol3', 4, 'izquierda', 1),
+                  n('Do3', 4, 'izquierda', 5),
+                  n('Do3', 4, 'izquierda', 5),
+                  n('Fa3', 4, 'izquierda', 2),
+                  n('Sol3', 4, 'izquierda', 1),
+                  n('Do3', 4, 'izquierda', 5)
                 ]
               }
             },
             intermedio: {
-              descripcion: 'Movimiento contrario, arpegios y díadas',
+              descripcion: 'Movimiento contrario y quintas en blancas',
               bpmRecomendado: 88,
               compas: '4/4',
               anacrusaTiempos: 0,
+              excepcionesArmonicas: [],
+              cambiosPosicion: [
+                { mano: 'izquierda', compas: 3, motivo: 'Desplazamiento de quinta Do3+Sol3 a Sol2+Re3' },
+                { mano: 'izquierda', compas: 6, motivo: 'Desplazamiento a subdominante Fa2+Do3' }
+              ],
               secciones: [
-                { id: 'contrario-a', nombre: 'Compases 1–4: Movimiento contrario y arpegio', compasInicio: 1, compasFin: 4 },
+                { id: 'contrario-a', nombre: 'Compases 1–4: Movimiento contrario y quintas', compasInicio: 1, compasFin: 4 },
                 { id: 'contrario-b', nombre: 'Compases 5–8: Corcheas y cadencia', compasInicio: 5, compasFin: 8 }
               ],
               pistas: {
@@ -2126,28 +2168,26 @@
                 izquierda: [
                   // c.1 (4t): movimiento contrario desde Sol3
                   n('Sol3', 1, 'izquierda', 1), n('Fa3', 1, 'izquierda', 2), n('Mi3', 1, 'izquierda', 3), n('Re3', 1, 'izquierda', 4),
-                  // c.2 (4t): díada Do3+Sol3
+                  // c.2–8: quintas limpias [5, 1] en blancas
                   ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
-                  // c.3 (4t): díada Sol2+Re3
                   ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]), ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]),
-                  // c.4 (4t)
                   ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
-                  // c.5 (4t)
-                  ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Mi3', 'Sol3'], 2, 'izquierda', [3, 1]),
-                  // c.6 (4t)
+                  ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
                   ac(['Fa2', 'Do3'], 2, 'izquierda', [5, 1]), ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]),
-                  // c.7 (4t)
                   ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]),
-                  // c.8 (4t)
                   ac(['Do3', 'Sol3'], 4, 'izquierda', [5, 1])
                 ]
               }
             },
             experto: {
-              descripcion: 'Pasajes en corcheas y tríadas/arpegios',
+              descripcion: 'Corcheas fluidas, tríadas completas y arpegios',
               bpmRecomendado: 104,
               compas: '4/4',
               anacrusaTiempos: 0,
+              excepcionesArmonicas: [],
+              cambiosPosicion: [
+                { mano: 'izquierda', compas: 3, motivo: 'Tríadas Fa mayor y Sol mayor en posición fundamental' }
+              ],
               secciones: [
                 { id: 'fluido-a', nombre: 'Compases 1–4: Corcheas fluidas y tríadas', compasInicio: 1, compasFin: 4 },
                 { id: 'fluido-b', nombre: 'Compases 5–8: Arpegios y cadencia llena', compasInicio: 5, compasFin: 8 }
@@ -2176,7 +2216,7 @@
                   ac(['Do4', 'Mi4'], 4, 'derecha', [1, 3])
                 ],
                 izquierda: [
-                  // c.1 (4t): tríada Do mayor
+                  // c.1 (4t): tríada Do mayor [5, 3, 1]
                   ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
                   // c.2 (4t): arpegio Do3-Mi3-Sol3
                   n('Do3', 1, 'izquierda', 5), n('Mi3', 1, 'izquierda', 3), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
@@ -2184,7 +2224,7 @@
                   ac(['Fa2', 'La2', 'Do3'], 2, 'izquierda', [5, 3, 1]), ac(['Sol2', 'Si2', 'Re3'], 2, 'izquierda', [5, 3, 1]),
                   // c.4 (4t)
                   ac(['Sol2', 'Si2', 'Re3'], 2, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
-                  // c.5 (4t): Alberti en corcheas + tríada
+                  // c.5 (4t): Alberti [5, 1, 3, 1] + tríada
                   n('Do3', 0.5, 'izquierda', 5), n('Sol3', 0.5, 'izquierda', 1), n('Mi3', 0.5, 'izquierda', 3), n('Sol3', 0.5, 'izquierda', 1),
                   ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
                   // c.6 (4t)
@@ -2199,100 +2239,146 @@
           }
         }),
 
-        // 2. Estrellita (¿Dónde estás?) (4/4, 12 compases = 48 tiempos)
+        // 2. Estrellita — Tradicional / Mozart K.265 (Do mayor, compás real 2/4, 24 compases = 48 tiempos)
         construirCancionTresNiveles({
           id: 'estrellita',
           titulo: 'Estrellita (¿Dónde estás?)',
-          compositor: 'Popular tradicional',
+          compositor: 'Popular tradicional (tema K. 265)',
           nivel: 'Principiante',
+          tonalidad: { tonica: 'Do', tonicaClase: 0, modo: 'mayor', alteracionesArmadura: [], alteracionesPermitidas: [] },
+          procedencia: {
+            tipo: 'arreglo_propio',
+            obraOriginal: 'Ah! vous dirai-je, maman (tema tradicional / Mozart K. 265)',
+            compositor: 'Tradicional francés / W. A. Mozart',
+            catalogo: 'K. 265 (1781–1782)',
+            fuente: 'Dominio público / tradición oral (arreglo propio original)',
+            notas: 'En compás 2/4 tradicional para alinear cada cambio armónico a 1 compás exacto.'
+          },
+          licencia: LICENCIA_PROPIA_LIBRE,
           niveles: {
             principiante: {
-              descripcion: 'Notas repetidas y bajos con díada final',
+              descripcion: '2/4 clásico · 1 nota por compás en posición Fa2–Do3',
               bpmRecomendado: 76,
-              compas: '4/4',
+              compas: '2/4',
               anacrusaTiempos: 0,
+              excepcionesArmonicas: [],
+              cambiosPosicion: [
+                { mano: 'derecha', compas: 2, motivo: 'Extensión de 6.ª (Do4–La4): dedo 4 en Sol4 para alcanzar La4 con dedo 5' },
+                { mano: 'derecha', compas: 7, motivo: 'Retorno a posición base Do4(1)–Sol4(5) al descender a Re4–Do4' },
+                { mano: 'derecha', compas: 18, motivo: 'Extensión a La4 en la reexposición A2' }
+              ],
               secciones: [
-                { id: 'tema-a', nombre: 'Compases 1–4: Tema principal', compasInicio: 1, compasFin: 4 },
-                { id: 'puente-b', nombre: 'Compases 5–8: Respuesta central', compasInicio: 5, compasFin: 8 },
-                { id: 'cierre-a', nombre: 'Compases 9–12: Reexposición y final', compasInicio: 9, compasFin: 12 }
+                { id: 'tema-a', nombre: 'Compases 1–8: Tema principal A1', compasInicio: 1, compasFin: 8 },
+                { id: 'puente-b', nombre: 'Compases 9–16: Respuesta central B', compasInicio: 9, compasFin: 16 },
+                { id: 'cierre-a', nombre: 'Compases 17–24: Reexposición A2 y cierre', compasInicio: 17, compasFin: 24 }
               ],
               pistas: {
                 derecha: [
-                  // c.1–4 (16t)
-                  n('Do4', 1, 'derecha', 1), n('Do4', 1, 'derecha', 1), n('Sol4', 1, 'derecha', 4), n('Sol4', 1, 'derecha', 4),
-                  n('La4', 1, 'derecha', 5), n('La4', 1, 'derecha', 5), n('Sol4', 2, 'derecha', 4),
-                  n('Fa4', 1, 'derecha', 3), n('Fa4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 2), n('Mi4', 1, 'derecha', 2),
-                  n('Re4', 1, 'derecha', 1), n('Re4', 1, 'derecha', 2), n('Do4', 1, 'derecha', 1), s(1, 'derecha'),
-                  // c.5–8 (16t)
-                  n('Sol4', 1, 'derecha', 5), n('Sol4', 1, 'derecha', 5), n('Fa4', 1, 'derecha', 4), n('Fa4', 1, 'derecha', 4),
-                  n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3), n('Re4', 2, 'derecha', 2),
-                  n('Sol4', 1, 'derecha', 5), n('Sol4', 1, 'derecha', 5), n('Fa4', 1, 'derecha', 4), n('Fa4', 1, 'derecha', 4),
-                  n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3), n('Re4', 1.5, 'derecha', 2), s(0.5, 'derecha'),
-                  // c.9–12 (16t)
-                  n('Do4', 1, 'derecha', 1), n('Do4', 1, 'derecha', 1), n('Sol4', 1, 'derecha', 4), n('Sol4', 1, 'derecha', 4),
-                  n('La4', 1, 'derecha', 5), n('La4', 1, 'derecha', 5), n('Sol4', 2, 'derecha', 4),
-                  n('Fa4', 1, 'derecha', 3), n('Fa4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 2), n('Mi4', 1, 'derecha', 2),
-                  n('Re4', 1, 'derecha', 1), n('Re4', 1, 'derecha', 2), n('Do4', 2, 'derecha', 1)
+                  // A1: c.1–8 (16t)
+                  n('Do4', 1, 'derecha', 1), n('Do4', 1, 'derecha', 1),
+                  n('Sol4', 1, 'derecha', 4), n('Sol4', 1, 'derecha', 4),
+                  n('La4', 1, 'derecha', 5), n('La4', 1, 'derecha', 5),
+                  n('Sol4', 2, 'derecha', 4),
+                  n('Fa4', 1, 'derecha', 4), n('Fa4', 1, 'derecha', 4),
+                  n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3),
+                  n('Re4', 1, 'derecha', 2), n('Re4', 1, 'derecha', 2),
+                  n('Do4', 2, 'derecha', 1),
+                  // B: c.9–16 (16t, con respiración cadencial natural antes de A2 en c.16)
+                  n('Sol4', 1, 'derecha', 5), n('Sol4', 1, 'derecha', 5),
+                  n('Fa4', 1, 'derecha', 4), n('Fa4', 1, 'derecha', 4),
+                  n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3),
+                  n('Re4', 2, 'derecha', 2),
+                  n('Sol4', 1, 'derecha', 5), n('Sol4', 1, 'derecha', 5),
+                  n('Fa4', 1, 'derecha', 4), n('Fa4', 1, 'derecha', 4),
+                  n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3),
+                  n('Re4', 1.5, 'derecha', 2), s(0.5, 'derecha'),
+                  // A2: c.17–24 (16t, idéntica a A1)
+                  n('Do4', 1, 'derecha', 1), n('Do4', 1, 'derecha', 1),
+                  n('Sol4', 1, 'derecha', 4), n('Sol4', 1, 'derecha', 4),
+                  n('La4', 1, 'derecha', 5), n('La4', 1, 'derecha', 5),
+                  n('Sol4', 2, 'derecha', 4),
+                  n('Fa4', 1, 'derecha', 4), n('Fa4', 1, 'derecha', 4),
+                  n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3),
+                  n('Re4', 1, 'derecha', 2), n('Re4', 1, 'derecha', 2),
+                  n('Do4', 2, 'derecha', 1)
                 ],
                 izquierda: [
-                  // c.1–4 (16t)
-                  n('Do3', 2, 'izquierda', 4), n('Mi3', 2, 'izquierda', 2),
-                  n('Fa3', 2, 'izquierda', 1), n('Do3', 2, 'izquierda', 4),
-                  n('Fa3', 2, 'izquierda', 1), n('Do3', 2, 'izquierda', 4),
-                  n('Sol2', 2, 'izquierda', 5), n('Do3', 1, 'izquierda', 4), s(1, 'izquierda'),
-                  // c.5–8 (16t)
-                  n('Do3', 2, 'izquierda', 4), n('Fa3', 2, 'izquierda', 1),
-                  n('Do3', 2, 'izquierda', 4), n('Sol2', 2, 'izquierda', 5),
-                  n('Do3', 2, 'izquierda', 4), n('Fa3', 2, 'izquierda', 1),
-                  n('Do3', 2, 'izquierda', 4), n('Sol2', 1.5, 'izquierda', 5), s(0.5, 'izquierda'),
-                  // c.9–12 (16t)
-                  n('Do3', 2, 'izquierda', 4), n('Mi3', 2, 'izquierda', 2),
-                  n('Fa3', 2, 'izquierda', 1), n('Do3', 2, 'izquierda', 4),
-                  n('Fa3', 2, 'izquierda', 1), n('Do3', 2, 'izquierda', 4),
-                  n('Sol2', 2, 'izquierda', 5), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1])
+                  // Posición fija 5 dedos Fa2(5)–Do3(1): 1 nota blanca por compás, A1 = A2 y B1 = B2
+                  // A1: c.1–8
+                  n('Do3', 2, 'izquierda', 1), n('Do3', 2, 'izquierda', 1),
+                  n('Fa2', 2, 'izquierda', 5), n('Do3', 2, 'izquierda', 1),
+                  n('Fa2', 2, 'izquierda', 5), n('Do3', 2, 'izquierda', 1),
+                  n('Sol2', 2, 'izquierda', 4), n('Do3', 2, 'izquierda', 1),
+                  // B: c.9–16
+                  n('Do3', 2, 'izquierda', 1), n('Fa2', 2, 'izquierda', 5),
+                  n('Do3', 2, 'izquierda', 1), n('Sol2', 2, 'izquierda', 4),
+                  n('Do3', 2, 'izquierda', 1), n('Fa2', 2, 'izquierda', 5),
+                  n('Do3', 2, 'izquierda', 1), n('Sol2', 1.5, 'izquierda', 4), s(0.5, 'izquierda'),
+                  // A2: c.17–24
+                  n('Do3', 2, 'izquierda', 1), n('Do3', 2, 'izquierda', 1),
+                  n('Fa2', 2, 'izquierda', 5), n('Do3', 2, 'izquierda', 1),
+                  n('Fa2', 2, 'izquierda', 5), n('Do3', 2, 'izquierda', 1),
+                  n('Sol2', 2, 'izquierda', 4), n('Do3', 2, 'izquierda', 1)
                 ]
               }
             },
             intermedio: {
-              descripcion: 'Tema completo A–B–A con díadas armónicas',
+              descripcion: 'Tema completo A–B–A con quintas en blancas (2/4)',
               bpmRecomendado: 88,
-              compas: '4/4',
+              compas: '2/4',
               anacrusaTiempos: 0,
+              excepcionesArmonicas: [],
+              cambiosPosicion: [
+                { mano: 'derecha', compas: 2, motivo: 'Extensión de 6.ª hacia La4' },
+                { mano: 'izquierda', compas: 3, motivo: 'Traslado de quinta Do3+Sol3 a Fa2+Do3 y Sol2+Re3' }
+              ],
               secciones: [
-                { id: 'tema-a', nombre: 'Compases 1–4: Tema A con díadas', compasInicio: 1, compasFin: 4 },
-                { id: 'puente-b', nombre: 'Compases 5–8: Puente armónico B', compasInicio: 5, compasFin: 8 },
-                { id: 'cierre-a', nombre: 'Compases 9–12: Reexposición final', compasInicio: 9, compasFin: 12 }
+                { id: 'tema-a', nombre: 'Compases 1–8: Tema A1 con quintas', compasInicio: 1, compasFin: 8 },
+                { id: 'puente-b', nombre: 'Compases 9–16: Puente armónico B', compasInicio: 9, compasFin: 16 },
+                { id: 'cierre-a', nombre: 'Compases 17–24: Reexposición A2', compasInicio: 17, compasFin: 24 }
               ],
               pistas: {
                 derecha: [
-                  // c.1–4
-                  n('Do4', 1, 'derecha', 1), n('Do4', 1, 'derecha', 1), n('Sol4', 1, 'derecha', 4), n('Sol4', 1, 'derecha', 4),
-                  n('La4', 1, 'derecha', 5), n('La4', 1, 'derecha', 5), n('Sol4', 2, 'derecha', 4),
-                  n('Fa4', 1, 'derecha', 3), n('Fa4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 2), n('Mi4', 1, 'derecha', 2),
-                  n('Re4', 1, 'derecha', 1), n('Re4', 1, 'derecha', 2), n('Do4', 2, 'derecha', 1),
-                  // c.5–8
-                  n('Sol4', 1, 'derecha', 5), n('Sol4', 1, 'derecha', 5), n('Fa4', 1, 'derecha', 4), n('Fa4', 1, 'derecha', 4),
-                  n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3), n('Re4', 2, 'derecha', 2),
-                  n('Sol4', 1, 'derecha', 5), n('Sol4', 1, 'derecha', 5), n('Fa4', 1, 'derecha', 4), n('Fa4', 1, 'derecha', 4),
-                  n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3), n('Re4', 2, 'derecha', 2),
-                  // c.9–12
-                  n('Do4', 1, 'derecha', 1), n('Do4', 1, 'derecha', 1), n('Sol4', 1, 'derecha', 4), n('Sol4', 1, 'derecha', 4),
-                  n('La4', 1, 'derecha', 5), n('La4', 1, 'derecha', 5), n('Sol4', 2, 'derecha', 4),
-                  n('Fa4', 1, 'derecha', 3), n('Fa4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 2), n('Mi4', 1, 'derecha', 2),
-                  n('Re4', 1, 'derecha', 1), n('Re4', 1, 'derecha', 2), n('Do4', 2, 'derecha', 1)
+                  // A1: c.1–8
+                  n('Do4', 1, 'derecha', 1), n('Do4', 1, 'derecha', 1),
+                  n('Sol4', 1, 'derecha', 4), n('Sol4', 1, 'derecha', 4),
+                  n('La4', 1, 'derecha', 5), n('La4', 1, 'derecha', 5),
+                  n('Sol4', 2, 'derecha', 4),
+                  n('Fa4', 1, 'derecha', 4), n('Fa4', 1, 'derecha', 4),
+                  n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3),
+                  n('Re4', 1, 'derecha', 2), n('Re4', 1, 'derecha', 2),
+                  n('Do4', 2, 'derecha', 1),
+                  // B: c.9–16
+                  n('Sol4', 1, 'derecha', 5), n('Sol4', 1, 'derecha', 5),
+                  n('Fa4', 1, 'derecha', 4), n('Fa4', 1, 'derecha', 4),
+                  n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3),
+                  n('Re4', 2, 'derecha', 2),
+                  n('Sol4', 1, 'derecha', 5), n('Sol4', 1, 'derecha', 5),
+                  n('Fa4', 1, 'derecha', 4), n('Fa4', 1, 'derecha', 4),
+                  n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3),
+                  n('Re4', 2, 'derecha', 2),
+                  // A2: c.17–24
+                  n('Do4', 1, 'derecha', 1), n('Do4', 1, 'derecha', 1),
+                  n('Sol4', 1, 'derecha', 4), n('Sol4', 1, 'derecha', 4),
+                  n('La4', 1, 'derecha', 5), n('La4', 1, 'derecha', 5),
+                  n('Sol4', 2, 'derecha', 4),
+                  n('Fa4', 1, 'derecha', 4), n('Fa4', 1, 'derecha', 4),
+                  n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3),
+                  n('Re4', 1, 'derecha', 2), n('Re4', 1, 'derecha', 2),
+                  n('Do4', 2, 'derecha', 1)
                 ],
                 izquierda: [
-                  // c.1–4
+                  // A1: c.1–8
                   ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
                   ac(['Fa2', 'Do3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
                   ac(['Fa2', 'Do3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
                   ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
-                  // c.5–8
+                  // B: c.9–16
                   ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Fa2', 'Do3'], 2, 'izquierda', [5, 1]),
                   ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]),
                   ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Fa2', 'Do3'], 2, 'izquierda', [5, 1]),
                   ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]),
-                  // c.9–12
+                  // A2: c.17–24
                   ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
                   ac(['Fa2', 'Do3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
                   ac(['Fa2', 'Do3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
@@ -2301,49 +2387,70 @@
               }
             },
             experto: {
-              descripcion: 'Variación en corcheas + bajo Alberti y tríadas',
+              descripcion: 'Variación en corcheas + bajo Alberti real y tríadas',
               bpmRecomendado: 102,
-              compas: '4/4',
+              compas: '2/4',
               anacrusaTiempos: 0,
+              excepcionesArmonicas: [],
+              cambiosPosicion: [
+                { mano: 'derecha', compas: 2, motivo: 'Extensión de 6.ª hacia La4' },
+                { mano: 'izquierda', compas: 3, motivo: 'Traslado de bajo Alberti entre Do, Fa y Sol' }
+              ],
               secciones: [
-                { id: 'var-a', nombre: 'Compases 1–4: Variación brillante', compasInicio: 1, compasFin: 4 },
-                { id: 'var-b', nombre: 'Compases 5–8: Alberti y respuesta', compasInicio: 5, compasFin: 8 },
-                { id: 'var-cierre', nombre: 'Compases 9–12: Cierre en tríadas', compasInicio: 9, compasFin: 12 }
+                { id: 'var-a', nombre: 'Compases 1–8: Variación con bajo Alberti', compasInicio: 1, compasFin: 8 },
+                { id: 'var-b', nombre: 'Compases 9–16: Puente B concertante', compasInicio: 9, compasFin: 16 },
+                { id: 'var-cierre', nombre: 'Compases 17–24: Reexposición majestuosa en tríadas', compasInicio: 17, compasFin: 24 }
               ],
               pistas: {
                 derecha: [
-                  // c.1–4 (16t)
+                  // A1: c.1–8 (16t)
                   n('Do4', 0.5, 'derecha', 1), n('Mi4', 0.5, 'derecha', 2), n('Do4', 0.5, 'derecha', 1), n('Mi4', 0.5, 'derecha', 2),
                   n('Sol4', 0.5, 'derecha', 4), n('Mi4', 0.5, 'derecha', 2), n('Sol4', 1, 'derecha', 4),
-                  n('La4', 0.5, 'derecha', 5), n('Sol4', 0.5, 'derecha', 4), n('La4', 1, 'derecha', 5), n('Sol4', 2, 'derecha', 4),
-                  n('Fa4', 0.5, 'derecha', 3), n('Sol4', 0.5, 'derecha', 4), n('Fa4', 1, 'derecha', 3), n('Mi4', 0.5, 'derecha', 2), n('Fa4', 0.5, 'derecha', 3), n('Mi4', 1, 'derecha', 2),
-                  n('Re4', 0.5, 'derecha', 1), n('Mi4', 0.5, 'derecha', 2), n('Re4', 1, 'derecha', 2), n('Do4', 2, 'derecha', 1),
-                  // c.5–8 (16t)
-                  n('Sol4', 0.5, 'derecha', 5), n('Mi4', 0.5, 'derecha', 3), n('Sol4', 1, 'derecha', 5), n('Fa4', 0.5, 'derecha', 4), n('Re4', 0.5, 'derecha', 2), n('Fa4', 1, 'derecha', 4),
-                  n('Mi4', 0.5, 'derecha', 3), n('Do4', 0.5, 'derecha', 1), n('Mi4', 1, 'derecha', 3), n('Re4', 2, 'derecha', 2),
-                  n('Sol4', 0.5, 'derecha', 5), n('Mi4', 0.5, 'derecha', 3), n('Sol4', 1, 'derecha', 5), n('Fa4', 0.5, 'derecha', 4), n('Re4', 0.5, 'derecha', 2), n('Fa4', 1, 'derecha', 4),
-                  n('Mi4', 0.5, 'derecha', 3), n('Fa4', 0.5, 'derecha', 4), n('Mi4', 1, 'derecha', 3), n('Re4', 2, 'derecha', 2),
-                  // c.9–12 (16t)
-                  n('Do4', 0.5, 'derecha', 1), n('Mi4', 0.5, 'derecha', 2), n('Do4', 1, 'derecha', 1), n('Sol4', 0.5, 'derecha', 4), n('Mi4', 0.5, 'derecha', 2), n('Sol4', 1, 'derecha', 4),
-                  n('La4', 0.5, 'derecha', 5), n('Sol4', 0.5, 'derecha', 4), n('La4', 1, 'derecha', 5), n('Sol4', 2, 'derecha', 4),
-                  n('Fa4', 1, 'derecha', 3), n('Fa4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 2), n('Mi4', 1, 'derecha', 2),
-                  n('Re4', 1, 'derecha', 2), n('Re4', 1, 'derecha', 2), ac(['Do4', 'Mi4'], 2, 'derecha', [1, 3])
+                  n('La4', 0.5, 'derecha', 5), n('Sol4', 0.5, 'derecha', 4), n('La4', 1, 'derecha', 5),
+                  n('Sol4', 2, 'derecha', 4),
+                  n('Fa4', 0.5, 'derecha', 4), n('Sol4', 0.5, 'derecha', 5), n('Fa4', 1, 'derecha', 4),
+                  n('Mi4', 0.5, 'derecha', 3), n('Fa4', 0.5, 'derecha', 4), n('Mi4', 1, 'derecha', 3),
+                  n('Re4', 0.5, 'derecha', 2), n('Mi4', 0.5, 'derecha', 3), n('Re4', 1, 'derecha', 2),
+                  n('Do4', 2, 'derecha', 1),
+                  // B: c.9–16 (16t)
+                  n('Sol4', 0.5, 'derecha', 5), n('Mi4', 0.5, 'derecha', 3), n('Sol4', 1, 'derecha', 5),
+                  n('Fa4', 0.5, 'derecha', 4), n('Re4', 0.5, 'derecha', 2), n('Fa4', 1, 'derecha', 4),
+                  n('Mi4', 0.5, 'derecha', 3), n('Do4', 0.5, 'derecha', 1), n('Mi4', 1, 'derecha', 3),
+                  n('Re4', 2, 'derecha', 2),
+                  n('Sol4', 0.5, 'derecha', 5), n('Mi4', 0.5, 'derecha', 3), n('Sol4', 1, 'derecha', 5),
+                  n('Fa4', 0.5, 'derecha', 4), n('Re4', 0.5, 'derecha', 2), n('Fa4', 1, 'derecha', 4),
+                  n('Mi4', 0.5, 'derecha', 3), n('Do4', 0.5, 'derecha', 1), n('Mi4', 1, 'derecha', 3),
+                  n('Re4', 2, 'derecha', 2),
+                  // A2: c.17–24 (16t: reexposición coral en negras y tríadas)
+                  n('Do4', 1, 'derecha', 1), n('Do4', 1, 'derecha', 1),
+                  n('Sol4', 1, 'derecha', 4), n('Sol4', 1, 'derecha', 4),
+                  n('La4', 1, 'derecha', 5), n('La4', 1, 'derecha', 5),
+                  n('Sol4', 2, 'derecha', 4),
+                  n('Fa4', 1, 'derecha', 4), n('Fa4', 1, 'derecha', 4),
+                  n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3),
+                  n('Re4', 1, 'derecha', 2), n('Re4', 1, 'derecha', 2),
+                  ac(['Do4', 'Mi4'], 2, 'derecha', [1, 3])
                 ],
                 izquierda: [
-                  // c.1–4 (16t): Alberti + tríadas
+                  // A1: c.1–8: Bajo Alberti real [5, 1, 3, 1]
                   n('Do3', 0.5, 'izquierda', 5), n('Sol3', 0.5, 'izquierda', 1), n('Mi3', 0.5, 'izquierda', 3), n('Sol3', 0.5, 'izquierda', 1),
-                  n('Do3', 0.5, 'izquierda', 5), n('Sol3', 0.5, 'izquierda', 1), n('Mi3', 0.5, 'izquierda', 3), n('Sol3', 0.5, 'izquierda', 1),
-                  ac(['Fa2', 'La2', 'Do3'], 2, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
-                  ac(['Fa2', 'La2', 'Do3'], 2, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
-                  ac(['Sol2', 'Si2', 'Re3'], 2, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
-                  // c.5–8 (16t)
                   n('Do3', 0.5, 'izquierda', 5), n('Sol3', 0.5, 'izquierda', 1), n('Mi3', 0.5, 'izquierda', 3), n('Sol3', 0.5, 'izquierda', 1),
                   n('Fa2', 0.5, 'izquierda', 5), n('Do3', 0.5, 'izquierda', 1), n('La2', 0.5, 'izquierda', 3), n('Do3', 0.5, 'izquierda', 1),
-                  ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]), ac(['Sol2', 'Si2', 'Re3'], 2, 'izquierda', [5, 3, 1]),
                   n('Do3', 0.5, 'izquierda', 5), n('Sol3', 0.5, 'izquierda', 1), n('Mi3', 0.5, 'izquierda', 3), n('Sol3', 0.5, 'izquierda', 1),
                   n('Fa2', 0.5, 'izquierda', 5), n('Do3', 0.5, 'izquierda', 1), n('La2', 0.5, 'izquierda', 3), n('Do3', 0.5, 'izquierda', 1),
-                  ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]), ac(['Sol2', 'Si2', 'Re3'], 2, 'izquierda', [5, 3, 1]),
-                  // c.9–12 (16t)
+                  n('Do3', 0.5, 'izquierda', 5), n('Sol3', 0.5, 'izquierda', 1), n('Mi3', 0.5, 'izquierda', 3), n('Sol3', 0.5, 'izquierda', 1),
+                  n('Sol2', 0.5, 'izquierda', 5), n('Re3', 0.5, 'izquierda', 1), n('Si2', 0.5, 'izquierda', 3), n('Re3', 0.5, 'izquierda', 1),
+                  ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
+                  // B: c.9–16: Bajo Alberti simétrico (B1 = B2)
+                  n('Do3', 0.5, 'izquierda', 5), n('Sol3', 0.5, 'izquierda', 1), n('Mi3', 0.5, 'izquierda', 3), n('Sol3', 0.5, 'izquierda', 1),
+                  n('Fa2', 0.5, 'izquierda', 5), n('Do3', 0.5, 'izquierda', 1), n('La2', 0.5, 'izquierda', 3), n('Do3', 0.5, 'izquierda', 1),
+                  n('Do3', 0.5, 'izquierda', 5), n('Sol3', 0.5, 'izquierda', 1), n('Mi3', 0.5, 'izquierda', 3), n('Sol3', 0.5, 'izquierda', 1),
+                  n('Sol2', 0.5, 'izquierda', 5), n('Re3', 0.5, 'izquierda', 1), n('Si2', 0.5, 'izquierda', 3), n('Re3', 0.5, 'izquierda', 1),
+                  n('Do3', 0.5, 'izquierda', 5), n('Sol3', 0.5, 'izquierda', 1), n('Mi3', 0.5, 'izquierda', 3), n('Sol3', 0.5, 'izquierda', 1),
+                  n('Fa2', 0.5, 'izquierda', 5), n('Do3', 0.5, 'izquierda', 1), n('La2', 0.5, 'izquierda', 3), n('Do3', 0.5, 'izquierda', 1),
+                  n('Do3', 0.5, 'izquierda', 5), n('Sol3', 0.5, 'izquierda', 1), n('Mi3', 0.5, 'izquierda', 3), n('Sol3', 0.5, 'izquierda', 1),
+                  n('Sol2', 0.5, 'izquierda', 5), n('Re3', 0.5, 'izquierda', 1), n('Si2', 0.5, 'izquierda', 3), n('Re3', 0.5, 'izquierda', 1),
+                  // A2: c.17–24: Tríadas completas [5, 3, 1]
                   ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
                   ac(['Fa2', 'La2', 'Do3'], 2, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
                   ac(['Fa2', 'La2', 'Do3'], 2, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
@@ -2354,25 +2461,42 @@
           }
         }),
 
-        // 3. Cumpleaños feliz (3/4 con anacrusa de 1 tiempo, 8 compases = 25 tiempos)
+        // 3. Cumpleaños feliz (Do mayor, 3/4, anacrusa 1t + 7 compases de 3t + compás 8 compensado de 2t = 24 tiempos)
         construirCancionTresNiveles({
           id: 'cumpleanos',
           titulo: 'Cumpleaños feliz',
           compositor: 'Tradicional (Do mayor)',
           nivel: 'Principiante',
+          tonalidad: { tonica: 'Do', tonicaClase: 0, modo: 'mayor', alteracionesArmadura: [], alteracionesPermitidas: [] },
+          procedencia: {
+            tipo: 'arreglo_propio',
+            obraOriginal: 'Good Morning to All / Cumpleaños feliz',
+            compositor: 'Patty Hill & Mildred J. Hill (1893)',
+            catalogo: 'Dominio público internacional',
+            fuente: 'Dominio público / tradición oral (arreglo propio original)',
+            notas: 'Anacrusa de 1 tiempo (compás 0) compensada exactamente con compás 8 de 2 tiempos.'
+          },
+          licencia: LICENCIA_PROPIA_LIBRE,
           niveles: {
             principiante: {
-              descripcion: 'Puntillos, bajos reales y díada final',
+              descripcion: '3/4 con anacrusa compensada · 1 nota/compás en Fa2–Do3',
               bpmRecomendado: 80,
               compas: '3/4',
               anacrusaTiempos: 1,
+              excepcionesArmonicas: [
+                { compas: 7, motivo: 'Cadencia I→V (Do3 → Sol2) previa a la resolución en tónica en compás 8' }
+              ],
+              cambiosPosicion: [
+                { mano: 'derecha', compas: 5, motivo: 'La melodía tradicional asciende una octava completa (Sol3 → Sol4)' },
+                { mano: 'derecha', compas: 6, motivo: 'Desplazamiento hacia Fa4–Mi4–Do4–Re4–Do4 en la cadencia' }
+              ],
               secciones: [
-                { id: 'saludo-1', nombre: 'Compases 1–4: Primera mitad', compasInicio: 1, compasFin: 4 },
-                { id: 'saludo-2', nombre: 'Compases 5–8: Salto a Sol4 y cierre', compasInicio: 5, compasFin: 8 }
+                { id: 'saludo-1', nombre: 'Compases 1–4: Primera mitad (Do–Sol–Do)', compasInicio: 1, compasFin: 4 },
+                { id: 'saludo-2', nombre: 'Compases 5–8: Salto a Sol4 y cadencia', compasInicio: 5, compasFin: 8 }
               ],
               pistas: {
                 derecha: [
-                  // Anacrusa (1t)
+                  // c.0 Anacrusa (1t)
                   n('Sol3', 0.75, 'derecha', 1), n('Sol3', 0.25, 'derecha', 1),
                   // c.1 (3t)
                   n('La3', 1, 'derecha', 2), n('Sol3', 1, 'derecha', 1), n('Do4', 1, 'derecha', 4),
@@ -2381,43 +2505,42 @@
                   // c.3 (3t)
                   n('La3', 1, 'derecha', 2), n('Sol3', 1, 'derecha', 1), n('Re4', 1, 'derecha', 5),
                   // c.4 (3t)
-                  n('Do4', 1.5, 'derecha', 4), s(0.5, 'derecha'), n('Sol3', 0.75, 'derecha', 1), n('Sol3', 0.25, 'derecha', 1),
+                  n('Do4', 2, 'derecha', 4), n('Sol3', 0.75, 'derecha', 1), n('Sol3', 0.25, 'derecha', 1),
                   // c.5 (3t)
                   n('Sol4', 1, 'derecha', 5), n('Mi4', 1, 'derecha', 3), n('Do4', 1, 'derecha', 1),
                   // c.6 (3t)
                   n('Si3', 1, 'derecha', 2), n('La3', 1, 'derecha', 1), n('Fa4', 0.75, 'derecha', 4), n('Fa4', 0.25, 'derecha', 4),
                   // c.7 (3t)
                   n('Mi4', 1, 'derecha', 3), n('Do4', 1, 'derecha', 1), n('Re4', 1, 'derecha', 2),
-                  // c.8 (3t)
-                  n('Do4', 3, 'derecha', 1)
+                  // c.8 (2t, compensado con anacrusa de 1t)
+                  n('Do4', 2, 'derecha', 1)
                 ],
                 izquierda: [
-                  // Anacrusa (1t)
+                  // Posición fija 5 dedos Fa2(5)–Do3(1)
                   s(1, 'izquierda'),
-                  // c.1
-                  n('Do3', 3, 'izquierda', 3),
-                  // c.2
-                  n('Sol2', 2, 'izquierda', 5), s(1, 'izquierda'),
-                  // c.3
-                  n('Sol2', 3, 'izquierda', 5),
-                  // c.4
-                  n('Do3', 1.5, 'izquierda', 3), s(1.5, 'izquierda'),
-                  // c.5
-                  n('Do3', 2, 'izquierda', 3), n('Mi3', 1, 'izquierda', 2),
-                  // c.6
-                  n('Fa2', 2, 'izquierda', 5), s(1, 'izquierda'),
-                  // c.7
-                  n('Do3', 2, 'izquierda', 3), n('Sol2', 1, 'izquierda', 5),
-                  // c.8
-                  ac(['Do3', 'Sol3'], 3, 'izquierda', [5, 1])
+                  n('Do3', 3, 'izquierda', 1),
+                  n('Sol2', 3, 'izquierda', 4),
+                  n('Sol2', 3, 'izquierda', 4),
+                  n('Do3', 3, 'izquierda', 1),
+                  n('Do3', 3, 'izquierda', 1),
+                  n('Fa2', 3, 'izquierda', 5),
+                  n('Do3', 2, 'izquierda', 1), n('Sol2', 1, 'izquierda', 4),
+                  n('Do3', 2, 'izquierda', 1)
                 ]
               }
             },
             intermedio: {
-              descripcion: 'Acompañamiento de vals (bajo + díadas)',
+              descripcion: 'Patrón de vals tradicional (bajo + díadas anatómicas)',
               bpmRecomendado: 92,
               compas: '3/4',
               anacrusaTiempos: 1,
+              excepcionesArmonicas: [
+                { compas: 7, motivo: 'Cadencia I→V en vals previa al compás 8' }
+              ],
+              cambiosPosicion: [
+                { mano: 'derecha', compas: 5, motivo: 'Salto melódico de octava Sol3 → Sol4' },
+                { mano: 'izquierda', compas: 2, motivo: 'Patrón tradicional de vals (bajo + acorde en tiempos 2 y 3)' }
+              ],
               secciones: [
                 { id: 'vals-1', nombre: 'Compases 1–4: Vals Do–Sol', compasInicio: 1, compasFin: 4 },
                 { id: 'vals-2', nombre: 'Compases 5–8: Clímax en Fa y cadencia', compasInicio: 5, compasFin: 8 }
@@ -2432,34 +2555,41 @@
                   n('Sol4', 1, 'derecha', 5), n('Mi4', 1, 'derecha', 3), n('Do4', 1, 'derecha', 1),
                   n('Si3', 1, 'derecha', 2), n('La3', 1, 'derecha', 1), n('Fa4', 0.75, 'derecha', 4), n('Fa4', 0.25, 'derecha', 4),
                   n('Mi4', 1, 'derecha', 3), n('Do4', 1, 'derecha', 1), n('Re4', 1, 'derecha', 2),
-                  n('Do4', 3, 'derecha', 1)
+                  n('Do4', 2, 'derecha', 1)
                 ],
                 izquierda: [
                   s(1, 'izquierda'),
-                  // c.1: vals Do mayor
+                  // c.1: vals Do mayor (tercera Mi3+Sol3 con [3,1], nunca [5,1])
                   n('Do3', 1, 'izquierda', 5), ac(['Mi3', 'Sol3'], 1, 'izquierda', [3, 1]), ac(['Mi3', 'Sol3'], 1, 'izquierda', [3, 1]),
                   // c.2: vals Sol7
-                  n('Sol2', 1, 'izquierda', 5), ac(['Re3', 'Fa3'], 1, 'izquierda', [2, 1]), s(1, 'izquierda'),
+                  n('Sol2', 1, 'izquierda', 5), ac(['Re3', 'Fa3'], 1, 'izquierda', [2, 1]), ac(['Re3', 'Fa3'], 1, 'izquierda', [2, 1]),
                   // c.3
                   n('Sol2', 1, 'izquierda', 5), ac(['Re3', 'Fa3'], 1, 'izquierda', [2, 1]), ac(['Re3', 'Fa3'], 1, 'izquierda', [2, 1]),
                   // c.4
-                  n('Do3', 1, 'izquierda', 5), ac(['Mi3', 'Sol3'], 1, 'izquierda', [3, 1]), s(1, 'izquierda'),
+                  n('Do3', 1, 'izquierda', 5), ac(['Mi3', 'Sol3'], 1, 'izquierda', [3, 1]), ac(['Mi3', 'Sol3'], 1, 'izquierda', [3, 1]),
                   // c.5
                   n('Do3', 1, 'izquierda', 5), ac(['Mi3', 'Sol3'], 1, 'izquierda', [3, 1]), ac(['Mi3', 'Sol3'], 1, 'izquierda', [3, 1]),
                   // c.6: vals Fa mayor
-                  n('Fa2', 1, 'izquierda', 5), ac(['La2', 'Do3'], 1, 'izquierda', [3, 1]), s(1, 'izquierda'),
+                  n('Fa2', 1, 'izquierda', 5), ac(['La2', 'Do3'], 1, 'izquierda', [3, 1]), ac(['La2', 'Do3'], 1, 'izquierda', [3, 1]),
                   // c.7
                   n('Do3', 1, 'izquierda', 5), ac(['Mi3', 'Sol3'], 1, 'izquierda', [3, 1]), n('Sol2', 1, 'izquierda', 5),
-                  // c.8
-                  ac(['Do3', 'Sol3'], 3, 'izquierda', [5, 1])
+                  // c.8 (2t compensado)
+                  ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1])
                 ]
               }
             },
             experto: {
-              descripcion: 'Vals con tríadas y doble voz en el cierre',
+              descripcion: 'Vals con tríadas completas y cierre a dos voces',
               bpmRecomendado: 104,
               compas: '3/4',
               anacrusaTiempos: 1,
+              excepcionesArmonicas: [
+                { compas: 7, motivo: 'Cadencia armónica I–V con tríadas en vals' }
+              ],
+              cambiosPosicion: [
+                { mano: 'derecha', compas: 5, motivo: 'Salto a doble voz Mi4+Sol4' },
+                { mano: 'izquierda', compas: 2, motivo: 'Vals con tríadas fundamentales [5, 3, 1]' }
+              ],
               secciones: [
                 { id: 'vals-exp-1', nombre: 'Compases 1–4: Vals completo en tríadas', compasInicio: 1, compasFin: 4 },
                 { id: 'vals-exp-2', nombre: 'Compases 5–8: Clímax y cierre a dos voces', compasInicio: 5, compasFin: 8 }
@@ -2474,26 +2604,18 @@
                   ac(['Mi4', 'Sol4'], 1, 'derecha', [3, 5]), n('Mi4', 1, 'derecha', 3), n('Do4', 1, 'derecha', 1),
                   n('Si3', 1, 'derecha', 2), n('La3', 1, 'derecha', 1), n('Fa4', 0.75, 'derecha', 4), n('Fa4', 0.25, 'derecha', 4),
                   ac(['Do4', 'Mi4'], 1, 'derecha', [1, 3]), n('Do4', 1, 'derecha', 1), ac(['Si3', 'Re4'], 1, 'derecha', [1, 3]),
-                  ac(['Do4', 'Mi4'], 3, 'derecha', [1, 3])
+                  ac(['Do4', 'Mi4'], 2, 'derecha', [1, 3])
                 ],
                 izquierda: [
                   s(1, 'izquierda'),
-                  // c.1
                   n('Do3', 1, 'izquierda', 5), ac(['Do3', 'Mi3', 'Sol3'], 1, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 1, 'izquierda', [5, 3, 1]),
-                  // c.2
-                  n('Sol2', 1, 'izquierda', 5), ac(['Sol2', 'Si2', 'Re3'], 1, 'izquierda', [5, 3, 1]), s(1, 'izquierda'),
-                  // c.3
                   n('Sol2', 1, 'izquierda', 5), ac(['Sol2', 'Si2', 'Re3'], 1, 'izquierda', [5, 3, 1]), ac(['Sol2', 'Si2', 'Re3'], 1, 'izquierda', [5, 3, 1]),
-                  // c.4
-                  n('Do3', 1, 'izquierda', 5), ac(['Do3', 'Mi3', 'Sol3'], 1, 'izquierda', [5, 3, 1]), s(1, 'izquierda'),
-                  // c.5
+                  n('Sol2', 1, 'izquierda', 5), ac(['Sol2', 'Si2', 'Re3'], 1, 'izquierda', [5, 3, 1]), ac(['Sol2', 'Si2', 'Re3'], 1, 'izquierda', [5, 3, 1]),
                   n('Do3', 1, 'izquierda', 5), ac(['Do3', 'Mi3', 'Sol3'], 1, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 1, 'izquierda', [5, 3, 1]),
-                  // c.6
-                  n('Fa2', 1, 'izquierda', 5), ac(['Fa2', 'La2', 'Do3'], 1, 'izquierda', [5, 3, 1]), s(1, 'izquierda'),
-                  // c.7
+                  n('Do3', 1, 'izquierda', 5), ac(['Do3', 'Mi3', 'Sol3'], 1, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 1, 'izquierda', [5, 3, 1]),
+                  n('Fa2', 1, 'izquierda', 5), ac(['Fa2', 'La2', 'Do3'], 1, 'izquierda', [5, 3, 1]), ac(['Fa2', 'La2', 'Do3'], 1, 'izquierda', [5, 3, 1]),
                   n('Do3', 1, 'izquierda', 5), ac(['Do3', 'Mi3', 'Sol3'], 1, 'izquierda', [5, 3, 1]), ac(['Sol2', 'Si2', 'Re3'], 1, 'izquierda', [5, 3, 1]),
-                  // c.8
-                  ac(['Do3', 'Mi3', 'Sol3'], 3, 'izquierda', [5, 3, 1])
+                  ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1])
                 ]
               }
             }
@@ -2506,63 +2628,33 @@
           titulo: 'Himno de la Alegría',
           compositor: 'Ludwig van Beethoven',
           nivel: 'Principiante',
+          tonalidad: { tonica: 'Do', tonicaClase: 0, modo: 'mayor', alteracionesArmadura: [], alteracionesPermitidas: [] },
+          procedencia: {
+            tipo: 'arreglo_propio',
+            obraOriginal: 'Sinfonía n.º 9 en Re menor, Op. 125 — IV. Finale (Oda a la Alegría)',
+            compositor: 'Ludwig van Beethoven',
+            catalogo: 'Op. 125 (1824)',
+            fuente: 'Dominio público / tradición oral (arreglo propio original en Do mayor)',
+            notas: 'Armonía fiel a Beethoven: Do, Sol, Do, Sol / Do, Sol, Do, Sol→Do.'
+          },
+          licencia: LICENCIA_PROPIA_LIBRE,
           niveles: {
             principiante: {
-              descripcion: '8 compases + armonía Beethoven y díadas',
+              descripcion: '5 dedos exactos · Do, Sol, Do, Sol / Do, Sol, Do, Sol→Do',
               bpmRecomendado: 76,
               compas: '4/4',
               anacrusaTiempos: 0,
+              excepcionesArmonicas: [
+                { compas: 8, motivo: 'Cadencia final auténtica V→I (Sol2 → Do3) en el último compás' }
+              ],
+              cambiosPosicion: [],
               secciones: [
-                { id: 'frase-abierta', nombre: 'Compases 1–4: Pregunta y díada Sol2+Re3', compasInicio: 1, compasFin: 4 },
-                { id: 'frase-cierre', nombre: 'Compases 5–8: Respuesta y cierre Do3+Sol3', compasInicio: 5, compasFin: 8 }
+                { id: 'frase-abierta', nombre: 'Compases 1–4: Pregunta (Do–Sol–Do–Sol)', compasInicio: 1, compasFin: 4 },
+                { id: 'frase-cierre', nombre: 'Compases 5–8: Respuesta y cierre Sol→Do', compasInicio: 5, compasFin: 8 }
               ],
               pistas: {
                 derecha: [
-                  // c.1–4 (16t)
-                  n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3), n('Fa4', 1, 'derecha', 4), n('Sol4', 1, 'derecha', 5),
-                  n('Sol4', 1, 'derecha', 5), n('Fa4', 1, 'derecha', 4), n('Mi4', 1, 'derecha', 3), n('Re4', 1, 'derecha', 2),
-                  n('Do4', 1, 'derecha', 1), n('Do4', 1, 'derecha', 1), n('Re4', 1, 'derecha', 2), n('Mi4', 1, 'derecha', 3),
-                  n('Mi4', 1.5, 'derecha', 3), n('Re4', 0.5, 'derecha', 2), n('Re4', 1.5, 'derecha', 2), s(0.5, 'derecha'),
-                  // c.5–8 (16t)
-                  n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3), n('Fa4', 1, 'derecha', 4), n('Sol4', 1, 'derecha', 5),
-                  n('Sol4', 1, 'derecha', 5), n('Fa4', 1, 'derecha', 4), n('Mi4', 1, 'derecha', 3), n('Re4', 1, 'derecha', 2),
-                  n('Do4', 1, 'derecha', 1), n('Do4', 1, 'derecha', 1), n('Re4', 1, 'derecha', 2), n('Mi4', 1, 'derecha', 3),
-                  n('Re4', 1.5, 'derecha', 2), n('Do4', 0.5, 'derecha', 1), n('Do4', 2, 'derecha', 1)
-                ],
-                izquierda: [
-                  // c.1: Do3 redonda
-                  n('Do3', 4, 'izquierda', 3),
-                  // c.2: Sol2 redonda
-                  n('Sol2', 4, 'izquierda', 5),
-                  // c.3: Do3 redonda
-                  n('Do3', 4, 'izquierda', 3),
-                  // c.4: semicadencia con díada Sol2+Re3
-                  ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]), ac(['Sol2', 'Re3'], 1.5, 'izquierda', [5, 1]), s(0.5, 'izquierda'),
-                  // c.5: Do3 redonda
-                  n('Do3', 4, 'izquierda', 3),
-                  // c.6: Do3 -> Sol2
-                  n('Do3', 2, 'izquierda', 3), n('Sol2', 2, 'izquierda', 5),
-                  // c.7: Do3 redonda
-                  n('Do3', 4, 'izquierda', 3),
-                  // c.8: Sol2 -> díada final Do3+Sol3
-                  n('Sol2', 2, 'izquierda', 5), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1])
-                ]
-              }
-            },
-            intermedio: {
-              descripcion: '16 compases (con sección B) y díadas',
-              bpmRecomendado: 88,
-              compas: '4/4',
-              anacrusaTiempos: 0,
-              secciones: [
-                { id: 'tema-a1', nombre: 'Compases 1–4: Tema A (pregunta)', compasInicio: 1, compasFin: 4 },
-                { id: 'tema-a2', nombre: 'Compases 5–8: Tema A (respuesta)', compasInicio: 5, compasFin: 8 },
-                { id: 'puente-b', nombre: 'Compases 9–12: Sección B de Beethoven', compasInicio: 9, compasFin: 12 },
-                { id: 'retorno-a', nombre: 'Compases 13–16: Retorno conclusivo', compasInicio: 13, compasFin: 16 }
-              ],
-              pistas: {
-                derecha: [
-                  // c.1–4 (16t)
+                  // c.1–4 (16t): posición fija 5 dedos Do4(1)–Sol4(5)
                   n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3), n('Fa4', 1, 'derecha', 4), n('Sol4', 1, 'derecha', 5),
                   n('Sol4', 1, 'derecha', 5), n('Fa4', 1, 'derecha', 4), n('Mi4', 1, 'derecha', 3), n('Re4', 1, 'derecha', 2),
                   n('Do4', 1, 'derecha', 1), n('Do4', 1, 'derecha', 1), n('Re4', 1, 'derecha', 2), n('Mi4', 1, 'derecha', 3),
@@ -2571,99 +2663,155 @@
                   n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3), n('Fa4', 1, 'derecha', 4), n('Sol4', 1, 'derecha', 5),
                   n('Sol4', 1, 'derecha', 5), n('Fa4', 1, 'derecha', 4), n('Mi4', 1, 'derecha', 3), n('Re4', 1, 'derecha', 2),
                   n('Do4', 1, 'derecha', 1), n('Do4', 1, 'derecha', 1), n('Re4', 1, 'derecha', 2), n('Mi4', 1, 'derecha', 3),
+                  n('Re4', 1.5, 'derecha', 2), n('Do4', 0.5, 'derecha', 1), n('Do4', 2, 'derecha', 1)
+                ],
+                izquierda: [
+                  // Posición fija 5 dedos Sol2(5)–Re3(1): Do3(2), Sol2(5)
+                  n('Do3', 4, 'izquierda', 2),
+                  n('Sol2', 4, 'izquierda', 5),
+                  n('Do3', 4, 'izquierda', 2),
+                  n('Sol2', 4, 'izquierda', 5),
+                  n('Do3', 4, 'izquierda', 2),
+                  n('Sol2', 4, 'izquierda', 5),
+                  n('Do3', 4, 'izquierda', 2),
+                  n('Sol2', 2, 'izquierda', 5), n('Do3', 2, 'izquierda', 2)
+                ]
+              }
+            },
+            intermedio: {
+              descripcion: '16 compases (con sección B) y quintas en blancas',
+              bpmRecomendado: 88,
+              compas: '4/4',
+              anacrusaTiempos: 0,
+              excepcionesArmonicas: [
+                { compas: 4, motivo: 'Semicadencia en dominante (Sol2+Re3)' },
+                { compas: 8, motivo: 'Cadencia auténtica V→I' },
+                { compas: 16, motivo: 'Cadencia final auténtica V→I' }
+              ],
+              cambiosPosicion: [
+                { mano: 'derecha', compas: 12, motivo: 'Descenso a Sol3(1) al cierre de la sección B y retorno a Mi4(3) en c.13' },
+                { mano: 'izquierda', compas: 2, motivo: 'Traslado limpio de quintas Do3+Sol3 ↔ Sol2+Re3 ↔ Fa2+Do3' }
+              ],
+              secciones: [
+                { id: 'tema-a1', nombre: 'Compases 1–4: Tema A1 (pregunta)', compasInicio: 1, compasFin: 4 },
+                { id: 'tema-a2', nombre: 'Compases 5–8: Tema A2 (respuesta)', compasInicio: 5, compasFin: 8 },
+                { id: 'puente-b', nombre: 'Compases 9–12: Sección B de Beethoven', compasInicio: 9, compasFin: 12 },
+                { id: 'retorno-a', nombre: 'Compases 13–16: Retorno A3 conclusivo', compasInicio: 13, compasFin: 16 }
+              ],
+              pistas: {
+                derecha: [
+                  // c.1–4 (A1)
+                  n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3), n('Fa4', 1, 'derecha', 4), n('Sol4', 1, 'derecha', 5),
+                  n('Sol4', 1, 'derecha', 5), n('Fa4', 1, 'derecha', 4), n('Mi4', 1, 'derecha', 3), n('Re4', 1, 'derecha', 2),
+                  n('Do4', 1, 'derecha', 1), n('Do4', 1, 'derecha', 1), n('Re4', 1, 'derecha', 2), n('Mi4', 1, 'derecha', 3),
+                  n('Mi4', 1.5, 'derecha', 3), n('Re4', 0.5, 'derecha', 2), n('Re4', 2, 'derecha', 2),
+                  // c.5–8 (A2)
+                  n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3), n('Fa4', 1, 'derecha', 4), n('Sol4', 1, 'derecha', 5),
+                  n('Sol4', 1, 'derecha', 5), n('Fa4', 1, 'derecha', 4), n('Mi4', 1, 'derecha', 3), n('Re4', 1, 'derecha', 2),
+                  n('Do4', 1, 'derecha', 1), n('Do4', 1, 'derecha', 1), n('Re4', 1, 'derecha', 2), n('Mi4', 1, 'derecha', 3),
                   n('Re4', 1.5, 'derecha', 2), n('Do4', 0.5, 'derecha', 1), n('Do4', 2, 'derecha', 1),
-                  // c.9–12: Sección B auténtica (16t)
+                  // c.9–12 (Sección B)
                   n('Re4', 1, 'derecha', 2), n('Re4', 1, 'derecha', 2), n('Mi4', 1, 'derecha', 3), n('Do4', 1, 'derecha', 1),
                   n('Re4', 1, 'derecha', 2), n('Mi4', 0.5, 'derecha', 3), n('Fa4', 0.5, 'derecha', 4), n('Mi4', 1, 'derecha', 3), n('Do4', 1, 'derecha', 1),
                   n('Re4', 1, 'derecha', 2), n('Mi4', 0.5, 'derecha', 3), n('Fa4', 0.5, 'derecha', 4), n('Mi4', 1, 'derecha', 3), n('Re4', 1, 'derecha', 2),
-                  n('Do4', 1, 'derecha', 2), n('Re4', 1, 'derecha', 3), n('Sol3', 2, 'derecha', 1),
-                  // c.13–16: Retorno A' (16t)
+                  n('Do4', 1, 'derecha', 1), n('Re4', 1, 'derecha', 2), n('Sol3', 2, 'derecha', 1),
+                  // c.13–16 (A3)
                   n('Mi4', 1, 'derecha', 3), n('Mi4', 1, 'derecha', 3), n('Fa4', 1, 'derecha', 4), n('Sol4', 1, 'derecha', 5),
                   n('Sol4', 1, 'derecha', 5), n('Fa4', 1, 'derecha', 4), n('Mi4', 1, 'derecha', 3), n('Re4', 1, 'derecha', 2),
                   n('Do4', 1, 'derecha', 1), n('Do4', 1, 'derecha', 1), n('Re4', 1, 'derecha', 2), n('Mi4', 1, 'derecha', 3),
                   n('Re4', 1.5, 'derecha', 2), n('Do4', 0.5, 'derecha', 1), n('Do4', 2, 'derecha', 1)
                 ],
                 izquierda: [
-                  // c.1–4
-                  ac(['Do3', 'Sol3'], 4, 'izquierda', [5, 1]),
-                  ac(['Sol2', 'Re3'], 4, 'izquierda', [5, 1]),
-                  ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Si2', 'Sol3'], 2, 'izquierda', [5, 1]),
+                  // A1 (c.1–4): quintas limpias en blancas, 100% coherentes en A1, A2 y A3
+                  ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
                   ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]), ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]),
-                  // c.5–8
-                  ac(['Do3', 'Sol3'], 4, 'izquierda', [5, 1]),
-                  ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]),
-                  ac(['Fa2', 'Do3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
-                  ac(['Sol2', 'Fa3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
-                  // c.9–12 (Sección B)
+                  ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
+                  ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]), ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]),
+                  // A2 (c.5–8)
+                  ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
+                  ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]), ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]),
+                  ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
+                  ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
+                  // Sección B (c.9–12)
                   ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
                   ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
-                  ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]), ac(['Sol2', 'Fa3'], 2, 'izquierda', [5, 1]),
+                  ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]), ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]),
                   ac(['Fa2', 'Do3'], 2, 'izquierda', [5, 1]), ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]),
-                  // c.13–16
-                  ac(['Do3', 'Sol3'], 4, 'izquierda', [5, 1]),
-                  ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
-                  ac(['Fa2', 'Do3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
-                  ac(['Sol2', 'Fa3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1])
+                  // A3 (c.13–16)
+                  ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
+                  ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]), ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]),
+                  ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
+                  ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1])
                 ]
               }
             },
             experto: {
-              descripcion: '16 compases, tríadas 3 notas y arpegios',
+              descripcion: '16 compases, tríadas completas [5,3,1] y arpegios',
               bpmRecomendado: 104,
               compas: '4/4',
               anacrusaTiempos: 0,
+              excepcionesArmonicas: [
+                { compas: 5, motivo: 'A2 introduce textura arpegiada en corcheas sobre la misma armonía Do–Sol' },
+                { compas: 6, motivo: 'Textura arpegiada en dominante Sol mayor durante A2' },
+                { compas: 8, motivo: 'Cadencia auténtica V→I en tríadas' },
+                { compas: 16, motivo: 'Cadencia final auténtica en tríadas llenas' }
+              ],
+              cambiosPosicion: [
+                { mano: 'derecha', compas: 12, motivo: 'Descenso a Sol3+Si3 en el cierre de la sección B' },
+                { mano: 'izquierda', compas: 2, motivo: 'Tríadas y arpegios fundamentales Do / Sol / Fa' }
+              ],
               secciones: [
-                { id: 'exp-a1', nombre: 'Compases 1–4: Tema con tríadas', compasInicio: 1, compasFin: 4 },
-                { id: 'exp-a2', nombre: 'Compases 5–8: Arpegios en corcheas', compasInicio: 5, compasFin: 8 },
+                { id: 'exp-a1', nombre: 'Compases 1–4: Tema A1 en tríadas', compasInicio: 1, compasFin: 4 },
+                { id: 'exp-a2', nombre: 'Compases 5–8: A2 con arpegios fluidos', compasInicio: 5, compasFin: 8 },
                 { id: 'exp-b', nombre: 'Compases 9–12: Sección B concertante', compasInicio: 9, compasFin: 12 },
                 { id: 'exp-fin', nombre: 'Compases 13–16: Gran final armonizado', compasInicio: 13, compasFin: 16 }
               ],
               pistas: {
                 derecha: [
-                  // c.1–4 (16t)
+                  // c.1–4 (A1)
                   ac(['Do4', 'Mi4'], 1, 'derecha', [1, 3]), n('Mi4', 1, 'derecha', 3), n('Fa4', 1, 'derecha', 4), ac(['Mi4', 'Sol4'], 1, 'derecha', [3, 5]),
                   n('Sol4', 1, 'derecha', 5), n('Fa4', 1, 'derecha', 4), n('Mi4', 1, 'derecha', 3), n('Re4', 1, 'derecha', 2),
                   n('Do4', 1, 'derecha', 1), n('Do4', 1, 'derecha', 1), n('Re4', 1, 'derecha', 2), n('Mi4', 1, 'derecha', 3),
                   n('Mi4', 1.5, 'derecha', 3), n('Re4', 0.5, 'derecha', 2), ac(['Si3', 'Re4'], 2, 'derecha', [1, 3]),
-                  // c.5–8 (16t)
+                  // c.5–8 (A2)
                   ac(['Do4', 'Mi4'], 1, 'derecha', [1, 3]), n('Mi4', 1, 'derecha', 3), n('Fa4', 1, 'derecha', 4), ac(['Mi4', 'Sol4'], 1, 'derecha', [3, 5]),
                   n('Sol4', 1, 'derecha', 5), n('Fa4', 1, 'derecha', 4), n('Mi4', 1, 'derecha', 3), n('Re4', 1, 'derecha', 2),
                   n('Do4', 1, 'derecha', 1), n('Do4', 1, 'derecha', 1), n('Re4', 1, 'derecha', 2), n('Mi4', 1, 'derecha', 3),
                   n('Re4', 1.5, 'derecha', 2), n('Do4', 0.5, 'derecha', 1), ac(['Do4', 'Mi4'], 2, 'derecha', [1, 3]),
-                  // c.9–12 (16t)
+                  // c.9–12 (B)
                   n('Re4', 1, 'derecha', 2), n('Re4', 1, 'derecha', 2), n('Mi4', 1, 'derecha', 3), n('Do4', 1, 'derecha', 1),
                   n('Re4', 1, 'derecha', 2), n('Mi4', 0.5, 'derecha', 3), n('Fa4', 0.5, 'derecha', 4), n('Mi4', 1, 'derecha', 3), n('Do4', 1, 'derecha', 1),
                   n('Re4', 1, 'derecha', 2), n('Mi4', 0.5, 'derecha', 3), n('Fa4', 0.5, 'derecha', 4), n('Mi4', 1, 'derecha', 3), n('Re4', 1, 'derecha', 2),
-                  n('Do4', 1, 'derecha', 2), n('Re4', 1, 'derecha', 3), ac(['Sol3', 'Si3'], 2, 'derecha', [1, 2]),
-                  // c.13–16 (16t)
+                  n('Do4', 1, 'derecha', 1), n('Re4', 1, 'derecha', 3), ac(['Sol3', 'Si3'], 2, 'derecha', [1, 2]),
+                  // c.13–16 (A3)
                   ac(['Do4', 'Mi4'], 1, 'derecha', [1, 3]), n('Mi4', 1, 'derecha', 3), n('Fa4', 1, 'derecha', 4), ac(['Mi4', 'Sol4'], 1, 'derecha', [3, 5]),
                   n('Sol4', 1, 'derecha', 5), n('Fa4', 1, 'derecha', 4), n('Mi4', 1, 'derecha', 3), n('Re4', 1, 'derecha', 2),
                   n('Do4', 1, 'derecha', 1), n('Do4', 1, 'derecha', 1), n('Re4', 1, 'derecha', 2), n('Mi4', 1, 'derecha', 3),
-                  ac(['Si3', 'Re4'], 1.5, 'derecha', [1, 3]), n('Do4', 0.5, 'derecha', 1), ac(['Do4', 'Mi4'], 2, 'derecha', [1, 3])
+                  n('Re4', 1.5, 'derecha', 2), n('Do4', 0.5, 'derecha', 1), ac(['Do4', 'Mi4'], 2, 'derecha', [1, 3])
                 ],
                 izquierda: [
-                  // c.1–4 (tríadas de 3 notas)
+                  // c.1–4 (A1): tríadas [5, 3, 1]
                   ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
                   ac(['Sol2', 'Si2', 'Re3'], 2, 'izquierda', [5, 3, 1]), ac(['Sol2', 'Si2', 'Re3'], 2, 'izquierda', [5, 3, 1]),
-                  ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]), ac(['Fa2', 'La2', 'Do3'], 2, 'izquierda', [5, 3, 1]),
+                  ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
                   ac(['Sol2', 'Si2', 'Re3'], 2, 'izquierda', [5, 3, 1]), ac(['Sol2', 'Si2', 'Re3'], 2, 'izquierda', [5, 3, 1]),
-                  // c.5–8 (arpegios en corcheas + tríadas)
-                  n('Do3', 0.5, 'izquierda', 5), n('Sol3', 0.5, 'izquierda', 1), n('Mi3', 0.5, 'izquierda', 3), n('Sol3', 0.5, 'izquierda', 1),
-                  n('Do3', 0.5, 'izquierda', 5), n('Sol3', 0.5, 'izquierda', 1), n('Mi3', 0.5, 'izquierda', 3), n('Sol3', 0.5, 'izquierda', 1),
-                  n('Sol2', 0.5, 'izquierda', 5), n('Re3', 0.5, 'izquierda', 1), n('Si2', 0.5, 'izquierda', 3), n('Re3', 0.5, 'izquierda', 1),
-                  ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
-                  ac(['Fa2', 'La2', 'Do3'], 2, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
+                  // c.5–8 (A2): arpegios fluidos [5, 3, 1, 3] + tríadas
+                  n('Do3', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 3), n('Sol3', 0.5, 'izquierda', 1), n('Mi3', 0.5, 'izquierda', 3),
+                  n('Do3', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 3), n('Sol3', 0.5, 'izquierda', 1), n('Mi3', 0.5, 'izquierda', 3),
+                  n('Sol2', 0.5, 'izquierda', 5), n('Si2', 0.5, 'izquierda', 3), n('Re3', 0.5, 'izquierda', 1), n('Si2', 0.5, 'izquierda', 3),
+                  n('Sol2', 0.5, 'izquierda', 5), n('Si2', 0.5, 'izquierda', 3), n('Re3', 0.5, 'izquierda', 1), n('Si2', 0.5, 'izquierda', 3),
+                  ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
                   ac(['Sol2', 'Si2', 'Re3'], 2, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
-                  // c.9–12
-                  n('Sol2', 0.5, 'izquierda', 5), n('Re3', 0.5, 'izquierda', 1), n('Si2', 0.5, 'izquierda', 3), n('Re3', 0.5, 'izquierda', 1),
+                  // c.9–12 (B)
+                  n('Sol2', 0.5, 'izquierda', 5), n('Si2', 0.5, 'izquierda', 3), n('Re3', 0.5, 'izquierda', 1), n('Si2', 0.5, 'izquierda', 3),
                   ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
                   ac(['Sol2', 'Si2', 'Re3'], 2, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
                   ac(['Sol2', 'Si2', 'Re3'], 2, 'izquierda', [5, 3, 1]), ac(['Sol2', 'Si2', 'Re3'], 2, 'izquierda', [5, 3, 1]),
                   ac(['Fa2', 'La2', 'Do3'], 2, 'izquierda', [5, 3, 1]), ac(['Sol2', 'Si2', 'Re3'], 2, 'izquierda', [5, 3, 1]),
-                  // c.13–16
+                  // c.13–16 (A3): tríadas coherentes con A1
                   ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
-                  ac(['Sol2', 'Si2', 'Re3'], 2, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
-                  ac(['Fa2', 'La2', 'Do3'], 2, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
+                  ac(['Sol2', 'Si2', 'Re3'], 2, 'izquierda', [5, 3, 1]), ac(['Sol2', 'Si2', 'Re3'], 2, 'izquierda', [5, 3, 1]),
+                  ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1]),
                   ac(['Sol2', 'Si2', 'Re3'], 2, 'izquierda', [5, 3, 1]), ac(['Do3', 'Mi3', 'Sol3'], 2, 'izquierda', [5, 3, 1])
                 ]
               }
@@ -2671,26 +2819,43 @@
           }
         }),
 
-        // 5. Para Elisa — Beethoven (La menor, 3/4 con anacrusa de 1 tiempo)
+        // 5. Para Elisa — Beethoven WoO 59 (La menor, 3/4 con anacrusa 1t y compás final compensado 2t)
         construirCancionTresNiveles({
           id: 'para-elisa',
           titulo: 'Para Elisa — Inicio simplificado',
           compositor: 'Ludwig van Beethoven',
           nivel: 'Principiante–Intermedio',
+          tonalidad: { tonica: 'La', tonicaClase: 9, modo: 'menor', alteracionesArmadura: [], alteracionesPermitidas: [3, 8] },
+          procedencia: {
+            tipo: 'arreglo_propio',
+            obraOriginal: 'Bagatela en La menor «Para Elisa»',
+            compositor: 'Ludwig van Beethoven',
+            catalogo: 'WoO 59 (1810)',
+            fuente: 'Dominio público / tradición oral (arreglo propio original)',
+            notas: 'Anacrusa de 1 tiempo (compás 0) compensada exactamente con último compás de 2 tiempos.'
+          },
+          licencia: LICENCIA_PROPIA_LIBRE,
           niveles: {
             principiante: {
-              descripcion: 'Motivo clásico con apoyos graves y díada final',
+              descripcion: 'Motivo clásico · 1 nota/compás en posición Mi2–Si2',
               bpmRecomendado: 72,
               compas: '3/4',
               anacrusaTiempos: 1,
+              excepcionesArmonicas: [],
+              cambiosPosicion: [
+                { mano: 'derecha', compas: 2, motivo: 'Descenso del motivo Mi5–Re#5 hacia el arpegio ascendente Do4–Mi4–La4' },
+                { mano: 'derecha', compas: 4, motivo: 'Regreso al motivo principal Mi5–Re#5' },
+                { mano: 'derecha', compas: 6, motivo: 'Segundo descenso al arpegio Do4–Mi4–La4' }
+              ],
               secciones: [
                 { id: 'motivo-pregunta', nombre: 'Compases 1–4: Motivo Mi5–Re#5 y dominante', compasInicio: 1, compasFin: 4 },
-                { id: 'motivo-respuesta', nombre: 'Compases 5–8: Reexposición y cadencia en La', compasInicio: 5, compasFin: 8 }
+                { id: 'motivo-respuesta', nombre: 'Compases 5–8: Reexposición y cierre en La', compasInicio: 5, compasFin: 8 }
               ],
               pistas: {
                 derecha: [
-                  // Anacrusa (1t) + c.1 (3t)
+                  // c.0 Anacrusa (1t)
                   n('Mi5', 0.5, 'derecha', 5), n('Re#5', 0.5, 'derecha', 4),
+                  // c.1 (3t)
                   n('Mi5', 0.5, 'derecha', 5), n('Re#5', 0.5, 'derecha', 4), n('Mi5', 0.5, 'derecha', 5),
                   n('Si4', 0.5, 'derecha', 2), n('Re5', 0.5, 'derecha', 4), n('Do5', 0.5, 'derecha', 3),
                   // c.2 (3t)
@@ -2706,37 +2871,36 @@
                   n('La4', 1.5, 'derecha', 1), n('Do4', 0.5, 'derecha', 1), n('Mi4', 0.5, 'derecha', 2), n('La4', 0.5, 'derecha', 4),
                   // c.7 (3t)
                   n('Si4', 1.5, 'derecha', 5), n('Mi4', 0.5, 'derecha', 1), n('Do5', 0.5, 'derecha', 4), n('Si4', 0.5, 'derecha', 3),
-                  // c.8 (3t)
-                  n('La4', 3, 'derecha', 2)
+                  // c.8 (2t compensado)
+                  n('La4', 2, 'derecha', 2)
                 ],
                 izquierda: [
+                  // Posición fija 5 dedos Mi2(5)–Si2(1): La2(2), Mi2(5)
                   s(1, 'izquierda'),
                   s(3, 'izquierda'),
-                  // c.2: apoyo claro La2 + Mi3
-                  n('La2', 1.5, 'izquierda', 5), s(1.5, 'izquierda'),
-                  // c.3: apoyo Mi2
-                  n('Mi2', 1.5, 'izquierda', 5), s(1.5, 'izquierda'),
-                  // c.4: La2
-                  n('La2', 1.5, 'izquierda', 5), s(1.5, 'izquierda'),
-                  // c.5
+                  n('La2', 3, 'izquierda', 2),
+                  n('Mi2', 3, 'izquierda', 5),
+                  n('La2', 3, 'izquierda', 2),
                   s(3, 'izquierda'),
-                  // c.6
-                  n('La2', 1.5, 'izquierda', 5), s(1.5, 'izquierda'),
-                  // c.7
-                  n('Mi2', 1.5, 'izquierda', 5), s(1.5, 'izquierda'),
-                  // c.8: díada final La2+Mi3
-                  ac(['La2', 'Mi3'], 3, 'izquierda', [5, 1])
+                  n('La2', 3, 'izquierda', 2),
+                  n('Mi2', 3, 'izquierda', 5),
+                  n('La2', 2, 'izquierda', 2)
                 ]
               }
             },
             intermedio: {
-              descripcion: 'Arpegios clásicos La2–Mi3–La3 / Mi2–Mi3–Sol#3',
+              descripcion: 'Motivo clásico + quintas La2+Mi3 y Mi2+Si2',
               bpmRecomendado: 84,
               compas: '3/4',
               anacrusaTiempos: 1,
+              excepcionesArmonicas: [],
+              cambiosPosicion: [
+                { mano: 'derecha', compas: 2, motivo: 'Descenso del motivo hacia Do4–Mi4–La4' },
+                { mano: 'izquierda', compas: 3, motivo: 'Cambio de quinta La2+Mi3 a Mi2+Si2' }
+              ],
               secciones: [
-                { id: 'arpegio-1', nombre: 'Compases 1–4: Motivo + arpegios clásicos', compasInicio: 1, compasFin: 4 },
-                { id: 'arpegio-2', nombre: 'Compases 5–8: Reexposición y cierre en La', compasInicio: 5, compasFin: 8 }
+                { id: 'quintas-1', nombre: 'Compases 1–4: Motivo + quintas en La menor', compasInicio: 1, compasFin: 4 },
+                { id: 'quintas-2', nombre: 'Compases 5–8: Reexposición y cierre', compasInicio: 5, compasFin: 8 }
               ],
               pistas: {
                 derecha: [
@@ -2750,41 +2914,41 @@
                   n('Si4', 0.5, 'derecha', 2), n('Re5', 0.5, 'derecha', 4), n('Do5', 0.5, 'derecha', 3),
                   n('La4', 1.5, 'derecha', 1), n('Do4', 0.5, 'derecha', 1), n('Mi4', 0.5, 'derecha', 2), n('La4', 0.5, 'derecha', 4),
                   n('Si4', 1.5, 'derecha', 5), n('Mi4', 0.5, 'derecha', 1), n('Do5', 0.5, 'derecha', 4), n('Si4', 0.5, 'derecha', 3),
-                  n('La4', 3, 'derecha', 2)
+                  n('La4', 2, 'derecha', 2)
                 ],
                 izquierda: [
                   s(1, 'izquierda'),
                   s(3, 'izquierda'),
-                  // c.2: La2 - Mi3 - La3
-                  n('La2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('La3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  // c.3: Mi2 - Mi3 - Sol#3
-                  n('Mi2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('Sol#3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  // c.4
-                  n('La2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('La3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  // c.5
+                  ac(['La2', 'Mi3'], 3, 'izquierda', [5, 1]),
+                  ac(['Mi2', 'Si2'], 3, 'izquierda', [5, 1]),
+                  ac(['La2', 'Mi3'], 3, 'izquierda', [5, 1]),
                   s(3, 'izquierda'),
-                  // c.6
-                  n('La2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('La3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  // c.7
-                  n('Mi2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('Sol#3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  // c.8
-                  ac(['La2', 'Mi3', 'La3'], 3, 'izquierda', [5, 2, 1])
+                  ac(['La2', 'Mi3'], 3, 'izquierda', [5, 1]),
+                  ac(['Mi2', 'Si2'], 3, 'izquierda', [5, 1]),
+                  ac(['La2', 'Mi3'], 2, 'izquierda', [5, 1])
                 ]
               }
             },
             experto: {
-              descripcion: 'Inicio + transición a Do mayor con arpegios',
+              descripcion: 'Arpegios reales La2–Mi3–La3 / Mi2–Mi3–Sol#3 + transición a Do mayor',
               bpmRecomendado: 96,
               compas: '3/4',
               anacrusaTiempos: 1,
+              excepcionesArmonicas: [],
+              cambiosPosicion: [
+                { mano: 'derecha', compas: 2, motivo: 'Descenso al arpegio Do4–Mi4–La4' },
+                { mano: 'derecha', compas: 9, motivo: 'Transición luminosa a Do mayor (Sol4–Fa5–Mi5)' },
+                { mano: 'izquierda', compas: 2, motivo: 'Arpegios clásicos de octava [5, 2, 1] de Beethoven' },
+                { mano: 'izquierda', compas: 9, motivo: 'Arpegios en Do mayor (Do3–Sol3–Do4) y Sol mayor (Sol2–Sol3–Si3)' }
+              ],
               secciones: [
                 { id: 'elisa-a', nombre: 'Compases 1–4: Motivo principal en La menor', compasInicio: 1, compasFin: 4 },
                 { id: 'elisa-a2', nombre: 'Compases 5–8: Reexposición y puente', compasInicio: 5, compasFin: 8 },
-                { id: 'elisa-do', nombre: 'Compases 9–12: Transición luminosa a Do mayor', compasInicio: 9, compasFin: 12 }
+                { id: 'elisa-do', nombre: 'Compases 9–12: Transición a Do mayor y cierre', compasInicio: 9, compasFin: 12 }
               ],
               pistas: {
                 derecha: [
-                  // Anacrusa (1t) + c.1–4 (12t)
+                  // c.0 (1t) + c.1–4 (12t)
                   n('Mi5', 0.5, 'derecha', 5), n('Re#5', 0.5, 'derecha', 4),
                   n('Mi5', 0.5, 'derecha', 5), n('Re#5', 0.5, 'derecha', 4), n('Mi5', 0.5, 'derecha', 5),
                   n('Si4', 0.5, 'derecha', 2), n('Re5', 0.5, 'derecha', 4), n('Do5', 0.5, 'derecha', 3),
@@ -2797,16 +2961,16 @@
                   n('La4', 1.5, 'derecha', 1), n('Do4', 0.5, 'derecha', 1), n('Mi4', 0.5, 'derecha', 2), n('La4', 0.5, 'derecha', 4),
                   n('Si4', 1.5, 'derecha', 5), n('Mi4', 0.5, 'derecha', 1), n('Do5', 0.5, 'derecha', 4), n('Si4', 0.5, 'derecha', 3),
                   n('La4', 1.5, 'derecha', 1), n('Si4', 0.5, 'derecha', 2), n('Do5', 0.5, 'derecha', 3), n('Re5', 0.5, 'derecha', 4),
-                  // c.9–12: Sección en Do mayor (12t)
+                  // c.9–11 (9t) + c.12 (2t compensado)
                   n('Mi5', 1.5, 'derecha', 5), n('Sol4', 0.5, 'derecha', 1), n('Fa5', 0.5, 'derecha', 5), n('Mi5', 0.5, 'derecha', 4),
                   n('Re5', 1.5, 'derecha', 3), n('Fa4', 0.5, 'derecha', 1), n('Mi5', 0.5, 'derecha', 5), n('Re5', 0.5, 'derecha', 4),
-                  n('Do5', 1.5, 'derecha', 3), n('Mi4', 0.5, 'derecha', 1), n('Re5', 0.5, 'derecha', 4), n('Do5', 0.5, 'derecha', 3),
-                  n('Si4', 1.5, 'derecha', 2), n('Sol#4', 0.5, 'derecha', 1), n('La4', 1, 'derecha', 2)
+                  n('Do5', 1.5, 'derecha', 3), n('Mi4', 0.5, 'derecha', 1), n('Sol#4', 0.5, 'derecha', 2), n('Si4', 0.5, 'derecha', 4),
+                  n('La4', 2, 'derecha', 2)
                 ],
                 izquierda: [
                   s(1, 'izquierda'),
                   s(3, 'izquierda'),
-                  // c.2–4
+                  // c.2–4: arpegios reales [5, 2, 1]
                   n('La2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('La3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
                   n('Mi2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('Sol#3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
                   n('La2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('La3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
@@ -2815,85 +2979,106 @@
                   n('La2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('La3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
                   n('Mi2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('Sol#3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
                   n('La2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('La3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  // c.9–12: Arpegios en Do mayor y vuelta a La menor
+                  // c.9–11: Do mayor -> Sol mayor -> La menor + Mi7
                   n('Do3', 0.5, 'izquierda', 5), n('Sol3', 0.5, 'izquierda', 2), n('Do4', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
                   n('Sol2', 0.5, 'izquierda', 5), n('Sol3', 0.5, 'izquierda', 2), n('Si3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  n('La2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('La3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  n('Mi2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('Sol#3', 0.5, 'izquierda', 1), s(0.5, 'izquierda'), ac(['La2', 'Mi3'], 1, 'izquierda', [5, 1])
+                  n('La2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('La3', 0.5, 'izquierda', 1),
+                  n('Mi2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('Sol#3', 0.5, 'izquierda', 1),
+                  // c.12 (2t compensado): acorde de tónica La menor
+                  ac(['La2', 'Mi3', 'La3'], 2, 'izquierda', [5, 2, 1])
                 ]
               }
             }
           }
         }),
 
-        // 6. Canon — Melodía simplificada (Pachelbel, Do mayor, 4/4, 9 compases = 36 tiempos)
+        // 6. Canon — Pachelbel (Do mayor, 4/4, 9 compases = 36 tiempos)
         construirCancionTresNiveles({
           id: 'canon-pachelbel',
           titulo: 'Canon — Melodía simplificada',
           compositor: 'Johann Pachelbel (Do mayor)',
           nivel: 'Principiante–Intermedio',
+          tonalidad: { tonica: 'Do', tonicaClase: 0, modo: 'mayor', alteracionesArmadura: [], alteracionesPermitidas: [] },
+          procedencia: {
+            tipo: 'arreglo_propio',
+            obraOriginal: 'Canon en Re mayor (PWC 37 / T. 337)',
+            compositor: 'Johann Pachelbel',
+            catalogo: 'PWC 37 (c. 1680)',
+            fuente: 'Dominio público / tradición oral (arreglo propio original en Do mayor)',
+            notas: 'Progresión canónica íntegra: Do – Sol – La – Mi – Fa – Do – Fa – Sol → Do.'
+          },
+          licencia: LICENCIA_PROPIA_LIBRE,
           niveles: {
             principiante: {
-              descripcion: 'Ostinato grave clásico y tema en blancas',
+              descripcion: '1 armonía por compás (bajo canónico real en redondas)',
               bpmRecomendado: 68,
               compas: '4/4',
               anacrusaTiempos: 0,
+              excepcionesArmonicas: [],
+              cambiosPosicion: [
+                { mano: 'derecha', compas: 4, motivo: 'Descenso lírico hacia Sol3–La3 y ascenso posterior a Fa4' },
+                { mano: 'izquierda', compas: 1, motivo: 'Posición extendida 6.ª Mi2(5)–Fa2(4)–Sol2(3)–La2(2)–Do3(1) sin saltos' }
+              ],
               secciones: [
-                { id: 'entrada-lirica', nombre: 'Compases 1–4: Ostinato grave y tema en blancas', compasInicio: 1, compasFin: 4 },
-                { id: 'variacion-final', nombre: 'Compases 5–9: Variación cantabile y cierre', compasInicio: 5, compasFin: 9 }
+                { id: 'entrada-lirica', nombre: 'Compases 1–4: Do–Sol–La–Mi', compasInicio: 1, compasFin: 4 },
+                { id: 'variacion-final', nombre: 'Compases 5–9: Fa–Do–Fa–Sol y cierre en Do', compasInicio: 5, compasFin: 9 }
               ],
               pistas: {
                 derecha: [
-                  // c.1–4 (16t)
-                  n('Mi4', 2, 'derecha', 3), n('Re4', 2, 'derecha', 2),
-                  n('Do4', 2, 'derecha', 1), n('Si3', 2, 'derecha', 2),
-                  n('La3', 2, 'derecha', 1), n('Sol3', 2, 'derecha', 1),
-                  n('La3', 2, 'derecha', 2), n('Si3', 1.5, 'derecha', 3), s(0.5, 'derecha'),
-                  // c.5–8 (16t)
-                  n('Mi4', 1.5, 'derecha', 3), n('Fa4', 0.5, 'derecha', 4), n('Sol4', 1, 'derecha', 5), n('Mi4', 1, 'derecha', 3),
-                  n('Do4', 1.5, 'derecha', 1), n('Re4', 0.5, 'derecha', 2), n('Mi4', 2, 'derecha', 3),
-                  n('Fa4', 1, 'derecha', 4), n('Mi4', 1, 'derecha', 3), n('Re4', 1.5, 'derecha', 2), n('Si3', 0.5, 'derecha', 1),
-                  n('Do4', 2, 'derecha', 1), n('Re4', 2, 'derecha', 2),
-                  // c.9 (4t)
+                  // c.1–4 (16t): sobre Do, Sol, La, Mi
+                  n('Mi4', 2, 'derecha', 3), n('Sol4', 2, 'derecha', 5),
+                  n('Re4', 2, 'derecha', 2), n('Si3', 2, 'derecha', 1),
+                  n('Do4', 2, 'derecha', 2), n('Mi4', 2, 'derecha', 4),
+                  n('Si3', 2, 'derecha', 1), n('Sol3', 2, 'derecha', 1),
+                  // c.5–8 (16t): sobre Fa, Do, Fa, Sol
+                  n('La3', 2, 'derecha', 2), n('Do4', 1.5, 'derecha', 3), n('La3', 0.5, 'derecha', 2),
+                  n('Sol3', 2, 'derecha', 1), n('Mi4', 2, 'derecha', 5),
+                  n('La3', 1, 'derecha', 2), n('Do4', 1, 'derecha', 3), n('Fa4', 2, 'derecha', 5),
+                  n('Re4', 1.5, 'derecha', 3), n('Mi4', 0.5, 'derecha', 4), n('Re4', 1.5, 'derecha', 3), s(0.5, 'derecha'),
+                  // c.9 (4t): cierre en tónica Do4
                   n('Do4', 4, 'derecha', 1)
                 ],
                 izquierda: [
-                  // c.1–4: Ostinato clásico Do3 - Sol2 - La2 - Mi3 - Fa3 - Do3 - Fa3 - Sol3
-                  n('Do3', 2, 'izquierda', 2), n('Sol2', 2, 'izquierda', 5),
-                  n('La2', 2, 'izquierda', 4), n('Mi3', 2, 'izquierda', 1),
-                  n('Fa3', 2, 'izquierda', 1), n('Do3', 2, 'izquierda', 4),
-                  n('Fa3', 2, 'izquierda', 2), n('Sol3', 1.5, 'izquierda', 1), s(0.5, 'izquierda'),
-                  // c.5–8
-                  n('Do3', 2, 'izquierda', 2), n('Sol2', 2, 'izquierda', 5),
-                  n('La2', 2, 'izquierda', 4), n('Mi3', 2, 'izquierda', 1),
-                  n('Fa3', 2, 'izquierda', 1), n('Do3', 2, 'izquierda', 4),
-                  n('Fa3', 2, 'izquierda', 2), n('Sol2', 2, 'izquierda', 5),
-                  // c.9: díada final Do3+Sol3
-                  ac(['Do3', 'Sol3'], 4, 'izquierda', [5, 1])
+                  // 1 redonda por compás siguiendo el ostinato real: Do – Sol – La – Mi – Fa – Do – Fa – Sol → Do
+                  n('Do3', 4, 'izquierda', 1),
+                  n('Sol2', 4, 'izquierda', 3),
+                  n('La2', 4, 'izquierda', 2),
+                  n('Mi2', 4, 'izquierda', 5),
+                  n('Fa2', 4, 'izquierda', 4),
+                  n('Do3', 4, 'izquierda', 1),
+                  n('Fa2', 4, 'izquierda', 4),
+                  n('Sol2', 4, 'izquierda', 3),
+                  n('Do3', 4, 'izquierda', 1)
                 ]
               },
               eventosReferencia: [
-                n('Do3', 2, 'izquierda', 2), n('Sol2', 2, 'izquierda', 5),
-                n('La2', 2, 'izquierda', 4), n('Mi3', 2, 'izquierda', 1),
-                n('Fa3', 2, 'izquierda', 1), n('Do3', 2, 'izquierda', 4),
-                n('Fa3', 2, 'izquierda', 2), n('Sol3', 2, 'izquierda', 1),
-                n('Mi4', 2, 'derecha', 3), n('Re4', 2, 'derecha', 2),
-                n('Do4', 2, 'derecha', 1), n('Si3', 2, 'derecha', 2),
-                n('La3', 2, 'derecha', 1), n('Sol3', 2, 'derecha', 1),
-                n('La3', 2, 'derecha', 2), n('Si3', 1.5, 'derecha', 3), s(0.5, 'derecha'),
-                n('Mi4', 1.5, 'derecha', 3), n('Fa4', 0.5, 'derecha', 4), n('Sol4', 1, 'derecha', 5), n('Mi4', 1, 'derecha', 3),
-                n('Do4', 1.5, 'derecha', 1), n('Re4', 0.5, 'derecha', 2), n('Mi4', 2, 'derecha', 3),
-                n('Fa4', 1, 'derecha', 4), n('Mi4', 1, 'derecha', 3), n('Re4', 1.5, 'derecha', 2), n('Si3', 0.5, 'derecha', 1),
+                n('Do3', 4, 'izquierda', 1), n('Sol2', 4, 'izquierda', 3),
+                n('La2', 4, 'izquierda', 2), n('Mi2', 4, 'izquierda', 5),
+                n('Fa2', 4, 'izquierda', 4), n('Do3', 4, 'izquierda', 1),
+                n('Fa2', 4, 'izquierda', 4), n('Sol2', 4, 'izquierda', 3),
+                n('Mi4', 2, 'derecha', 3), n('Sol4', 2, 'derecha', 5),
+                n('Re4', 2, 'derecha', 2), n('Si3', 2, 'derecha', 1),
+                n('Do4', 2, 'derecha', 2), n('Mi4', 2, 'derecha', 4),
+                n('Si3', 2, 'derecha', 1), n('Sol3', 2, 'derecha', 1),
+                n('La3', 2, 'derecha', 2), n('Do4', 1.5, 'derecha', 3), n('La3', 0.5, 'derecha', 2),
+                n('Sol3', 2, 'derecha', 1), n('Mi4', 2, 'derecha', 5),
+                n('La3', 1, 'derecha', 2), n('Do4', 1, 'derecha', 3), n('Fa4', 2, 'derecha', 5),
+                n('Re4', 1.5, 'derecha', 3), n('Mi4', 0.5, 'derecha', 4), n('Re4', 1.5, 'derecha', 3), s(0.5, 'derecha'),
                 n('Do4', 4, 'derecha', 1)
               ]
             },
             intermedio: {
-              descripcion: 'Corcheas, puntillos y díadas del bajo canónico',
+              descripcion: 'Corcheas, puntillos y quintas en blancas del bajo canónico',
               bpmRecomendado: 78,
               compas: '4/4',
               anacrusaTiempos: 0,
+              excepcionesArmonicas: [],
+              cambiosPosicion: [
+                { mano: 'derecha', compas: 3, motivo: 'Desplazamiento melódico Sol3–La4' },
+                { mano: 'izquierda', compas: 1, motivo: 'Quintas paralelas siguiendo el ostinato canónico [5, 1]' }
+              ],
               secciones: [
-                { id: 'canon-int-1', nombre: 'Compases 1–4: Melodía fluida y díadas', compasInicio: 1, compasFin: 4 },
+                { id: 'canon-int-1', nombre: 'Compases 1–4: Melodía fluida y quintas', compasInicio: 1, compasFin: 4 },
                 { id: 'canon-int-2', nombre: 'Compases 5–9: Segunda variación y cierre', compasInicio: 5, compasFin: 9 }
               ],
               pistas: {
@@ -2913,7 +3098,7 @@
                   n('Mi4', 4, 'derecha', 3)
                 ],
                 izquierda: [
-                  // c.1–4: Díadas siguiendo el bajo canónico
+                  // c.1–4: Quintas en blancas [5, 1]
                   ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]), ac(['Sol2', 'Re3'], 2, 'izquierda', [5, 1]),
                   ac(['La2', 'Mi3'], 2, 'izquierda', [5, 1]), ac(['Mi2', 'Si2'], 2, 'izquierda', [5, 1]),
                   ac(['Fa2', 'Do3'], 2, 'izquierda', [5, 1]), ac(['Do3', 'Sol3'], 2, 'izquierda', [5, 1]),
@@ -2929,10 +3114,15 @@
               }
             },
             experto: {
-              descripcion: 'Variación florida (corcheas/semicorcheas) y arpegios',
+              descripcion: 'Variación florida (corcheas/semicorcheas) y arpegios [5,2,1,2]',
               bpmRecomendado: 90,
               compas: '4/4',
               anacrusaTiempos: 0,
+              excepcionesArmonicas: [],
+              cambiosPosicion: [
+                { mano: 'derecha', compas: 3, motivo: 'Pasajes en corcheas y semicorcheas barrocas La3–La4' },
+                { mano: 'izquierda', compas: 1, motivo: 'Arpegios de octava [5, 2, 1, 2] sobre el bajo canónico' }
+              ],
               secciones: [
                 { id: 'canon-exp-1', nombre: 'Compases 1–4: Variación en corcheas', compasInicio: 1, compasFin: 4 },
                 { id: 'canon-exp-2', nombre: 'Compases 5–9: Pasajes en semicorcheas y cierre', compasInicio: 5, compasFin: 9 }
@@ -2969,7 +3159,7 @@
                   ac(['Do4', 'Mi4'], 4, 'derecha', [1, 3])
                 ],
                 izquierda: [
-                  // c.1–4: Arpegios en corcheas del bajo canónico
+                  // c.1–4: Arpegios en corcheas [5, 2, 1, 2]
                   n('Do3', 0.5, 'izquierda', 5), n('Sol3', 0.5, 'izquierda', 2), n('Do4', 0.5, 'izquierda', 1), n('Sol3', 0.5, 'izquierda', 2),
                   n('Sol2', 0.5, 'izquierda', 5), n('Re3', 0.5, 'izquierda', 2), n('Sol3', 0.5, 'izquierda', 1), n('Re3', 0.5, 'izquierda', 2),
                   n('La2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('La3', 0.5, 'izquierda', 1), n('Mi3', 0.5, 'izquierda', 2),
@@ -2987,7 +3177,7 @@
                   n('Do3', 0.5, 'izquierda', 5), n('Sol3', 0.5, 'izquierda', 2), n('Do4', 0.5, 'izquierda', 1), n('Sol3', 0.5, 'izquierda', 2),
                   n('Fa2', 0.5, 'izquierda', 5), n('Do3', 0.5, 'izquierda', 2), n('Fa3', 0.5, 'izquierda', 1), n('Do3', 0.5, 'izquierda', 2),
                   n('Sol2', 0.5, 'izquierda', 5), n('Re3', 0.5, 'izquierda', 2), n('Sol3', 0.5, 'izquierda', 1), n('Re3', 0.5, 'izquierda', 2),
-                  // c.9: tríada final
+                  // c.9: tríada final [5, 3, 1]
                   ac(['Do3', 'Mi3', 'Sol3'], 4, 'izquierda', [5, 3, 1])
                 ]
               }
@@ -3361,8 +3551,11 @@
                 figura: ev.figura,
                 tiempoInicio: ev.tiempoInicio,
                 tiempoFin: ev.tiempoFin,
+                compasReal: ev.compasReal,
                 compas: ev.compas,
                 esAnacrusa: ev.esAnacrusa,
+                esCompasCompleto: !ev.esAnacrusa && Math.abs(ev.tiempos - tpc) < 1e-4,
+                yTopPentagrama: clave === 'sol' ? ySolTop : yFaTop,
                 x: xNota,
                 y: clave === 'sol' ? (ySolTop + 2 * espacioLinea) : (yFaTop + 2 * espacioLinea),
                 tienePuntillo: (ev.tiempos === 3 || ev.tiempos === 1.5 || ev.tiempos === 0.75)
@@ -3435,6 +3628,7 @@
               figura: ev.figura,
               tiempoInicio: ev.tiempoInicio,
               tiempoFin: ev.tiempoFin,
+              compasReal: ev.compasReal,
               compas: ev.compas,
               esAnacrusa: ev.esAnacrusa,
               x: xNota,
@@ -3697,6 +3891,8 @@
           altoSvg: altoSvg,
           anchoSvg: xAcum + 160,
           espacioLinea: espacioLinea,
+          anacrusaTiempos: anacrusa,
+          xBarraAnacrusa: anacrusa > 0 ? (tiempoAX(anacrusa) - 6) : null,
           ySolTop: ySolTop,
           ySolBottom: ySolBottom,
           yFaTop: yFaTop,
@@ -3792,6 +3988,581 @@
         }
         return { terminado: true, indicePaso: cronograma.pasoFin, progreso: 1, vuelta: vuelta };
       }
+
+      /* -----------------------------------------------------------------------
+       * VALIDADOR MUSICAL INTEGRADO Y CUARENTENA (FASE 2 + PREPARADO PARA FASE 3)
+       * Bloquea publicación si cualquier obra incumple reglas musicales,
+       * digitación, coherencia armónica, compases, líneas adicionales o licencia.
+       * ----------------------------------------------------------------------- */
+      const REGLAS_ARREGLO = Object.freeze({
+        principiante: Object.freeze({
+          maxNotasSimultaneasPorMano: 1,
+          maxNotasPorCompasIzquierda: 1,
+          maxNotasCompasExcepcionIzquierda: 2,
+          rangoCincoDedosGrados: 5
+        }),
+        intermedio: Object.freeze({
+          maxNotasSimultaneasPorMano: 2
+        }),
+        experto: Object.freeze({
+          maxNotasSimultaneasPorMano: 3
+        }),
+        maxExtensionAcordeSemitonos: 14,
+        maxSeparacionDedosSinPulgarSemitonos: 8,
+        maxSaltoSinCambioPosicionSemitonos: 14
+      });
+
+      function validarNivelArreglo(obra, nivelId, arr, errores, avisos) {
+        const pref = '[' + obra.id + ':' + nivelId + '] ';
+        const tpc = tiemposPorCompasDeString(arr.compas);
+        const anacrusa = Number(arr.anacrusaTiempos) || 0;
+        const tonicaClase = obra.tonalidad && typeof obra.tonalidad.tonicaClase === 'number'
+          ? ((obra.tonalidad.tonicaClase % 12) + 12) % 12
+          : null;
+        const modoTon = obra.tonalidad ? obra.tonalidad.modo : null;
+        const triadaTonica = tonicaClase === null
+          ? null
+          : (modoTon === 'menor'
+            ? [tonicaClase, (tonicaClase + 3) % 12, (tonicaClase + 7) % 12]
+            : [tonicaClase, (tonicaClase + 4) % 12, (tonicaClase + 7) % 12]);
+
+        function err(codigo, mensaje, extra) {
+          errores.push(Object.assign({ nivel: nivelId, codigo: codigo, mensaje: pref + mensaje }, extra || {}));
+        }
+        function avi(codigo, mensaje, extra) {
+          avisos.push(Object.assign({ nivel: nivelId, codigo: codigo, mensaje: pref + mensaje }, extra || {}));
+        }
+
+        if (!arr || !arr.pistas || !Array.isArray(arr.pistas.derecha) || !Array.isArray(arr.pistas.izquierda)) {
+          err('PISTAS_FALTANTES', 'Faltan pistas de derecha o izquierda.');
+          return { compases: 0, notasLineasAdicionales: 0, anacrusaTiempos: anacrusa };
+        }
+        if (!(tpc > 0)) {
+          err('COMPAS_INVALIDO', 'Indicación de compás inválida: ' + arr.compas);
+          return { compases: 0, notasLineasAdicionales: 0, anacrusaTiempos: anacrusa };
+        }
+
+        // 1. Verificar figuras estándar en ambas pistas
+        ['derecha', 'izquierda'].forEach(function (mano) {
+          const lista = arr.pistas[mano];
+          for (let i = 0; i < lista.length; i++) {
+            const ev = lista[i];
+            const mapa = ev.tipo === 'silencio' ? FIGURAS_SILENCIO : FIGURAS_NOTA;
+            if (!mapa.has(ev.tiempos)) {
+              err('FIGURA_NO_ESTANDAR', 'Evento #' + i + ' (' + mano + ') con duración no estándar: ' + ev.tiempos);
+            }
+          }
+        });
+
+        const derInfo = enriquecerPistaConTiempos(arr.pistas.derecha, 'derecha', tpc, anacrusa);
+        const izqInfo = enriquecerPistaConTiempos(arr.pistas.izquierda, 'izquierda', tpc, anacrusa);
+
+        // 2. Sincronización exacta derecha <-> izquierda
+        if (Math.abs(derInfo.totalTiempos - izqInfo.totalTiempos) > 1e-4) {
+          err(
+            'DESFASE_MANOS',
+            'Desfase total entre derecha (' + derInfo.totalTiempos + 't) e izquierda (' + izqInfo.totalTiempos + 't).'
+          );
+        }
+
+        const totalTiempos = derInfo.totalTiempos;
+        const totalCompases = anacrusa > 0
+          ? Math.ceil((totalTiempos - anacrusa - 1e-4) / tpc)
+          : Math.round(totalTiempos / tpc);
+
+        // 3. Cuadre exacto de cada compás, cruce de barra y compensación de anacrusa
+        function verificarCompasesPista(info, mano) {
+          const sumas = new Map();
+          const porCompas = new Map();
+          for (let i = 0; i < info.eventos.length; i++) {
+            const ev = info.eventos[i];
+            const c = ev.compasReal;
+            const limiteFin = c === 0 ? anacrusa : (anacrusa + c * tpc);
+            if (ev.tiempoFin > limiteFin + 1e-4) {
+              err(
+                'EVENTO_CRUZA_COMPAS',
+                'Evento en ' + mano + ' (compás ' + c + ', t=' + ev.tiempoInicio + '→' + ev.tiempoFin + ') cruza la barra de compás (' + limiteFin + ').',
+                { mano: mano, compas: c }
+              );
+            }
+            sumas.set(c, Number(((sumas.get(c) || 0) + ev.tiempos).toFixed(4)));
+            if (!porCompas.has(c)) porCompas.set(c, []);
+            porCompas.get(c).push(ev);
+          }
+
+          if (anacrusa > 0) {
+            const sumaAna = sumas.get(0) || 0;
+            if (Math.abs(sumaAna - anacrusa) > 1e-4) {
+              err('ANACRUSA_DESCUADRADA', 'La anacrusa en ' + mano + ' suma ' + sumaAna + 't en lugar de ' + anacrusa + 't.', { mano: mano, compas: 0 });
+            }
+            for (let c = 1; c < totalCompases; c++) {
+              const sC = sumas.get(c) || 0;
+              if (Math.abs(sC - tpc) > 1e-4) {
+                err('COMPAS_INCOMPLETO', 'Compás ' + c + ' en ' + mano + ' suma ' + sC + 't (esperado ' + tpc + 't).', { mano: mano, compas: c });
+              }
+            }
+            const sumaUlt = sumas.get(totalCompases) || 0;
+            if (Math.abs((anacrusa + sumaUlt) - tpc) > 1e-4) {
+              err(
+                'ANACRUSA_SIN_COMPENSAR',
+                'Último compás (' + totalCompases + ') en ' + mano + ' suma ' + sumaUlt + 't; con anacrusa de ' + anacrusa + 't debe compensar a ' + (tpc - anacrusa) + 't.',
+                { mano: mano, compas: totalCompases }
+              );
+            }
+          } else {
+            for (let c = 1; c <= totalCompases; c++) {
+              const sC = sumas.get(c) || 0;
+              if (Math.abs(sC - tpc) > 1e-4) {
+                err('COMPAS_INCOMPLETO', 'Compás ' + c + ' en ' + mano + ' suma ' + sC + 't (esperado ' + tpc + 't).', { mano: mano, compas: c });
+              }
+            }
+          }
+          return { sumas: sumas, porCompas: porCompas };
+        }
+
+        const compDer = verificarCompasesPista(derInfo, 'derecha');
+        const compIzq = verificarCompasesPista(izqInfo, 'izquierda');
+
+        const excepcionesSet = new Set();
+        (arr.excepcionesArmonicas || []).forEach(function (ex) {
+          if (ex && typeof ex.compas === 'number') excepcionesSet.add(ex.compas);
+        });
+
+        const cambiosMano = { derecha: new Set(), izquierda: new Set() };
+        (arr.cambiosPosicion || []).forEach(function (cp) {
+          if (cp && (cp.mano === 'derecha' || cp.mano === 'izquierda')) {
+            cambiosMano[cp.mano].add(typeof cp.compas === 'number' ? cp.compas : 0);
+          }
+        });
+
+        // 4. Reglas específicas por nivel (Principiante / Intermedio / Experto)
+        const maxSim = REGLAS_ARREGLO[nivelId] ? REGLAS_ARREGLO[nivelId].maxNotasSimultaneasPorMano : 3;
+        [{ info: derInfo, mano: 'derecha' }, { info: izqInfo, mano: 'izquierda' }].forEach(function (par) {
+          for (let i = 0; i < par.info.eventos.length; i++) {
+            const ev = par.info.eventos[i];
+            if (ev.tipo !== 'nota') continue;
+            if (ev.notas.length > maxSim) {
+              const cod = nivelId === 'principiante'
+                ? 'ACORDE_EN_PRINCIPIANTE'
+                : (nivelId === 'intermedio' ? 'EXCEDE_NOTAS_SIMULTANEAS_INTERMEDIO' : 'EXCEDE_NOTAS_SIMULTANEAS_EXPERTO');
+              err(
+                cod,
+                'Compás ' + ev.compasReal + ' (' + par.mano + '): ' + ev.notas.length + ' notas simultáneas excede el máximo permitido (' + maxSim + ') para ' + nivelId + '.',
+                { mano: par.mano, compas: ev.compasReal }
+              );
+            }
+          }
+        });
+
+        if (nivelId === 'principiante') {
+          // Izquierda: 1 nota por compás (salvo excepción cadencial documentada, máx. 2)
+          for (let c = 1; c <= totalCompases; c++) {
+            const evsCompas = (compIzq.porCompas.get(c) || []).filter(function (e) { return e.tipo === 'nota'; });
+            const limite = excepcionesSet.has(c)
+              ? REGLAS_ARREGLO.principiante.maxNotasCompasExcepcionIzquierda
+              : REGLAS_ARREGLO.principiante.maxNotasPorCompasIzquierda;
+            if (evsCompas.length > limite) {
+              err(
+                'MAS_DE_UNA_NOTA_POR_COMPAS_PRINCIPIANTE',
+                'Compás ' + c + ' (izquierda): tiene ' + evsCompas.length + ' notas; Principiante permite máximo ' + limite + ' nota por compás.',
+                { mano: 'izquierda', compas: c }
+              );
+            }
+          }
+
+          // Posición de 5 dedos (si excede 5 grados diatónicos, exige documentar cambio de posición)
+          [{ info: derInfo, mano: 'derecha' }, { info: izqInfo, mano: 'izquierda' }].forEach(function (par) {
+            let minP = Infinity;
+            let maxP = -Infinity;
+            par.info.eventos.forEach(function (ev) {
+              if (ev.tipo !== 'nota') return;
+              ev.notas.forEach(function (m) {
+                const p = midiAPasoDiatonico(m).pasoDiatonico;
+                if (p < minP) minP = p;
+                if (p > maxP) maxP = p;
+              });
+            });
+            if (Number.isFinite(minP)) {
+              const spanGrados = maxP - minP + 1;
+              if (spanGrados > REGLAS_ARREGLO.principiante.rangoCincoDedosGrados) {
+                if (cambiosMano[par.mano].size === 0) {
+                  err(
+                    'EXCEDE_CINCO_DEDOS_SIN_DOCUMENTAR',
+                    'Mano ' + par.mano + ' abarca ' + spanGrados + ' grados (>5) en Principiante sin documentar cambio de posición.',
+                    { mano: par.mano }
+                  );
+                } else {
+                  avi(
+                    'CAMBIO_POSICION_DOCUMENTADO',
+                    'Mano ' + par.mano + ' abarca ' + spanGrados + ' grados en Principiante (cambio de posición documentado).'
+                  );
+                }
+              }
+            }
+          });
+        }
+
+        // 5. Coherencia armónica en frases/compases melódicos repetidos
+        const firmasPorMelodia = new Map();
+        for (let c = 1; c <= totalCompases; c++) {
+          const evsD = compDer.porCompas.get(c) || [];
+          const evsI = compIzq.porCompas.get(c) || [];
+          const notasD = evsD.filter(function (e) { return e.tipo === 'nota'; });
+          if (notasD.length < 2) continue;
+          const firmaMel = evsD.map(function (e) {
+            return e.tipo === 'nota' ? (e.notas.join(',') + '@' + e.tiempos) : ('S@' + e.tiempos);
+          }).join('|');
+          const firmaArm = evsI.map(function (e) {
+            return e.tipo === 'nota' ? (e.notas.join(',') + '@' + e.tiempos) : ('S@' + e.tiempos);
+          }).join('|');
+          if (!firmasPorMelodia.has(firmaMel)) {
+            firmasPorMelodia.set(firmaMel, [{ compas: c, armonia: firmaArm }]);
+          } else {
+            const previos = firmasPorMelodia.get(firmaMel);
+            const ref = previos[0];
+            if (ref.armonia !== firmaArm && !excepcionesSet.has(c) && !excepcionesSet.has(ref.compas)) {
+              err(
+                'INCOHERENCIA_ARMONICA_FRASE_REPETIDA',
+                'Los compases ' + ref.compas + ' y ' + c + ' repiten la misma melodía pero tienen armonía distinta en izquierda sin excepción documentada (' + ref.armonia + ' vs ' + firmaArm + ').',
+                { compas: c, compasReferencia: ref.compas }
+              );
+            }
+            previos.push({ compas: c, armonia: firmaArm });
+          }
+        }
+
+        // 6. Cierre en tónica (salvo cadenciaFinalIntencionada explícita)
+        if (!arr.cadenciaFinalIntencionada && tonicaClase !== null && triadaTonica) {
+          const notasIzq = izqInfo.eventos.filter(function (e) { return e.tipo === 'nota' && e.notas.length > 0; });
+          const notasDer = derInfo.eventos.filter(function (e) { return e.tipo === 'nota' && e.notas.length > 0; });
+          const ultIzq = notasIzq.length > 0 ? notasIzq[notasIzq.length - 1] : null;
+          const ultDer = notasDer.length > 0 ? notasDer[notasDer.length - 1] : null;
+
+          if (ultIzq) {
+            const bajoFinal = Math.min.apply(null, ultIzq.notas);
+            if (((bajoFinal % 12) + 12) % 12 !== tonicaClase) {
+              err(
+                'CIERRE_FUERA_DE_TONICA_IZQ',
+                'La mano izquierda cierra en ' + midiANombre(bajoFinal) + ', fuera de la tónica ' + obra.tonalidad.tonica + '.',
+                { mano: 'izquierda', compas: ultIzq.compasReal }
+              );
+            }
+          }
+          if (ultDer) {
+            for (let i = 0; i < ultDer.notas.length; i++) {
+              const cls = ((ultDer.notas[i] % 12) + 12) % 12;
+              if (!triadaTonica.includes(cls)) {
+                err(
+                  'CIERRE_FUERA_DE_TONICA_DER',
+                  'La mano derecha cierra en ' + midiANombre(ultDer.notas[i]) + ', fuera de la tríada de tónica de ' + obra.tonalidad.tonica + ' ' + modoTon + '.',
+                  { mano: 'derecha', compas: ultDer.compasReal }
+                );
+              }
+            }
+          }
+        }
+
+        // 7. Digitación plausible y anatómica (acordes, dedos duplicados, 3ª con 5-1, saltos)
+        [{ info: derInfo, mano: 'derecha' }, { info: izqInfo, mano: 'izquierda' }].forEach(function (par) {
+          let ultimoEvNota = null;
+          for (let i = 0; i < par.info.eventos.length; i++) {
+            const ev = par.info.eventos[i];
+            if (ev.tipo === 'silencio') {
+              ultimoEvNota = null;
+              continue;
+            }
+            const notas = ev.notas;
+            const dedos = ev.dedos || [];
+            if (dedos.length !== notas.length) {
+              err('DIGITACION_INCOMPLETA', 'Compás ' + ev.compasReal + ' (' + par.mano + '): faltan dedos para las notas del evento.', { mano: par.mano, compas: ev.compasReal });
+              ultimoEvNota = ev;
+              continue;
+            }
+            const vistos = new Set();
+            for (let k = 0; k < dedos.length; k++) {
+              const d = dedos[k];
+              if (!Number.isInteger(d) || d < 1 || d > 5) {
+                err('DEDO_INVALIDO', 'Compás ' + ev.compasReal + ' (' + par.mano + '): dedo inválido ' + d + '.', { mano: par.mano, compas: ev.compasReal });
+              }
+              if (vistos.has(d)) {
+                err('DEDO_DUPLICADO_ACORDE', 'Compás ' + ev.compasReal + ' (' + par.mano + '): dedo ' + d + ' repetido en el mismo acorde [' + dedos.join(',') + '].', { mano: par.mano, compas: ev.compasReal });
+              }
+              vistos.add(d);
+            }
+
+            if (notas.length >= 2) {
+              const pares = notas.map(function (m, idx) { return { midi: m, dedo: dedos[idx] }; })
+                .sort(function (a, b) { return a.midi - b.midi; });
+              const extension = pares[pares.length - 1].midi - pares[0].midi;
+
+              if (extension > REGLAS_ARREGLO.maxExtensionAcordeSemitonos) {
+                err('EXTENSION_ACORDE_IMPOSIBLE', 'Compás ' + ev.compasReal + ' (' + par.mano + '): acorde abarca ' + extension + ' semitonos (>14).', { mano: par.mano, compas: ev.compasReal });
+              }
+
+              // Tercera (o intervalo <= 4 st) digitada con 5 y 1
+              if (pares.length === 2 && extension <= 4) {
+                const dA = pares[0].dedo;
+                const dB = pares[1].dedo;
+                if ((dA === 5 && dB === 1) || (dA === 1 && dB === 5)) {
+                  err(
+                    'TERCERA_CON_DEDOS_5_Y_1',
+                    'Compás ' + ev.compasReal + ' (' + par.mano + '): intervalo cerrado (' + midiANombre(pares[0].midi) + '+' + midiANombre(pares[1].midi) + ', ' + extension + ' st) digitado con dedos [5, 1].',
+                    { mano: par.mano, compas: ev.compasReal }
+                  );
+                }
+              }
+
+              for (let k = 0; k < pares.length - 1; k++) {
+                const a = pares[k];
+                const b = pares[k + 1];
+                if (par.mano === 'izquierda' && !(a.dedo > b.dedo)) {
+                  err('ORDEN_DEDOS_INVERTIDO', 'Compás ' + ev.compasReal + ' (izquierda): orden anatómico invertido [' + dedos.join(',') + '] para [' + notas.map(midiANombre).join('+') + '].', { mano: par.mano, compas: ev.compasReal });
+                }
+                if (par.mano === 'derecha' && !(a.dedo < b.dedo)) {
+                  err('ORDEN_DEDOS_INVERTIDO', 'Compás ' + ev.compasReal + ' (derecha): orden anatómico invertido [' + dedos.join(',') + '] para [' + notas.map(midiANombre).join('+') + '].', { mano: par.mano, compas: ev.compasReal });
+                }
+                const semiAdj = b.midi - a.midi;
+                if (a.dedo !== 1 && b.dedo !== 1 && semiAdj > REGLAS_ARREGLO.maxSeparacionDedosSinPulgarSemitonos) {
+                  err('SEPARACION_DEDOS_IMPOSIBLE', 'Compás ' + ev.compasReal + ' (' + par.mano + '): separación imposible de ' + semiAdj + ' st entre dedos ' + a.dedo + ' y ' + b.dedo + '.', { mano: par.mano, compas: ev.compasReal });
+                }
+              }
+            }
+
+            if (ultimoEvNota && ultimoEvNota.notas.length > 0) {
+              const salto = Math.abs(notas[0] - ultimoEvNota.notas[0]);
+              if (salto > REGLAS_ARREGLO.maxSaltoSinCambioPosicionSemitonos && cambiosMano[par.mano].size === 0) {
+                err(
+                  'SALTO_SIN_CAMBIO_POSICION',
+                  'Compás ' + ev.compasReal + ' (' + par.mano + '): salto de ' + salto + ' semitonos (' + midiANombre(ultimoEvNota.notas[0]) + ' → ' + midiANombre(notas[0]) + ') sin cambio de posición documentado.',
+                  { mano: par.mano, compas: ev.compasReal }
+                );
+              }
+            }
+            ultimoEvNota = ev;
+          }
+        });
+
+        // 8. Pertenencia a tonalidad y alteraciones permitidas
+        if (tonicaClase !== null && (modoTon === 'mayor' || modoTon === 'menor')) {
+          const intervalosEscala = modoTon === 'menor'
+            ? [0, 2, 3, 5, 7, 8, 10]
+            : [0, 2, 4, 5, 7, 9, 11];
+          const clasesPermitidas = new Set(intervalosEscala.map(function (iv) {
+            return (tonicaClase + iv) % 12;
+          }));
+          const altObra = (obra.tonalidad && Array.isArray(obra.tonalidad.alteracionesPermitidas))
+            ? obra.tonalidad.alteracionesPermitidas
+            : [];
+          const altNivel = Array.isArray(arr.alteracionesPermitidas) ? arr.alteracionesPermitidas : [];
+          altObra.concat(altNivel).forEach(function (cls) {
+            if (typeof cls === 'number' && Number.isFinite(cls)) {
+              clasesPermitidas.add(((Math.round(cls) % 12) + 12) % 12);
+            }
+          });
+
+          [{ info: derInfo, mano: 'derecha' }, { info: izqInfo, mano: 'izquierda' }].forEach(function (par) {
+            for (let i = 0; i < par.info.eventos.length; i++) {
+              const ev = par.info.eventos[i];
+              if (ev.tipo !== 'nota') continue;
+              if (excepcionesSet.has(ev.compasReal)) continue;
+              for (let k = 0; k < ev.notas.length; k++) {
+                const m = ev.notas[k];
+                const cls = ((m % 12) + 12) % 12;
+                if (!clasesPermitidas.has(cls)) {
+                  err(
+                    'ALTERACION_FUERA_DE_TONALIDAD',
+                    'Compás ' + ev.compasReal + ' (' + par.mano + '): ' + midiANombre(m) + ' está fuera de la escala de ' + obra.tonalidad.tonica + ' ' + modoTon + ' y no figura en alteracionesPermitidas.',
+                    { mano: par.mano, compas: ev.compasReal, midi: m }
+                  );
+                }
+              }
+            }
+          });
+        }
+
+        // 9. Verificación de líneas adicionales en geometría SVG real
+        let notasLineasAdicionales = 0;
+        const geom = calcularGeometriaPartitura(arr);
+        [{ lista: geom.notasSol, clave: 'sol' }, { lista: geom.notasFa, clave: 'fa' }].forEach(function (gr) {
+          for (let i = 0; i < gr.lista.length; i++) {
+            const it = gr.lista[i];
+            if (it.tipo !== 'nota') continue;
+            const dets = it.notasDetalle || [];
+            for (let d = 0; d < dets.length; d++) {
+              const det = dets[d];
+              const esperadas = calcularLineasAdicionales(det.pasoDiatonico, gr.clave);
+              const reales = (det.lineasAdicionales || []).map(function (l) { return l.paso; });
+              if (esperadas.length > 0) notasLineasAdicionales++;
+              if (esperadas.length !== reales.length || esperadas.some(function (p, idx) { return p !== reales[idx]; })) {
+                err(
+                  'LINEA_ADICIONAL_FALTANTE',
+                  'Compás ' + it.compasReal + ' (' + gr.clave + '): ' + det.nombre + ' requiere líneas adicionales [' + esperadas.join(',') + '], tiene [' + reales.join(',') + '].',
+                  { compas: it.compasReal }
+                );
+              }
+            }
+          }
+        });
+
+        return {
+          compas: arr.compas,
+          compases: totalCompases,
+          totalTiempos: totalTiempos,
+          anacrusaTiempos: anacrusa,
+          notasLineasAdicionales: notasLineasAdicionales
+        };
+      }
+
+      function validarObraMusical(obra, opciones) {
+        const errores = [];
+        const avisos = [];
+        const resumenPorNivel = {};
+        const obraId = (obra && obra.id) ? String(obra.id) : 'obra-sin-id';
+
+        if (!obra || typeof obra !== 'object') {
+          errores.push({ nivel: 'obra', codigo: 'OBRA_INVALIDA', mensaje: 'Objeto de obra vacío o inválido.' });
+          return {
+            valido: false,
+            publicable: false,
+            estadoCuarentena: 'cuarentena',
+            obraId: obraId,
+            errores: errores,
+            avisos: avisos,
+            resumenPorNivel: resumenPorNivel
+          };
+        }
+
+        // Procedencia obligatoria y rechazo de marcas comerciales/propietarias
+        const REGEX_PROPIETARIO = /flowkey|simply\s*piano|yousician|musicnotes|sheetmusicplus|hal\s*leonard|all\s*rights\s*reserved|todos\s*los\s*derechos|copyright|©|\bpro\b/i;
+        const REGEX_LICENCIA_LIBRE = /dominio\s+p[uú]blico|public\s+domain|cc0|cc-by|creative\s+commons/i;
+
+        const proc = obra.procedencia;
+        if (!proc || !proc.tipo || !proc.obraOriginal || !proc.compositor || !proc.fuente) {
+          errores.push({
+            nivel: 'obra',
+            codigo: 'SIN_PROCEDENCIA',
+            mensaje: '[' + obraId + '] Falta procedencia musical documentada (tipo, obraOriginal, compositor, fuente).'
+          });
+        } else {
+          const textoProc = [proc.tipo, proc.obraOriginal, proc.fuente, proc.notas || ''].join(' ');
+          if (REGEX_PROPIETARIO.test(textoProc)) {
+            errores.push({
+              nivel: 'obra',
+              codigo: 'PROCEDENCIA_O_LICENCIA_PROPIETARIA',
+              mensaje: '[' + obraId + '] Procedencia contiene referencia comercial o propietaria bloqueada en cuarentena.'
+            });
+          }
+        }
+
+        // Licencia libre verificada obligatoria
+        const lic = obra.licencia;
+        if (!lic || !lic.codigo || lic.libre !== true || lic.verificada !== true || lic.comercial !== false) {
+          errores.push({
+            nivel: 'obra',
+            codigo: 'LICENCIA_NO_LIBRE',
+            mensaje: '[' + obraId + '] Licencia ausente, no libre, no verificada o comercial (bloqueado en cuarentena).'
+          });
+        } else {
+          const codLic = String(lic.codigo);
+          if (REGEX_PROPIETARIO.test(codLic)) {
+            errores.push({
+              nivel: 'obra',
+              codigo: 'PROCEDENCIA_O_LICENCIA_PROPIETARIA',
+              mensaje: '[' + obraId + '] El código de licencia "' + codLic + '" contiene términos comerciales/propietarios (bloqueado en cuarentena).'
+            });
+          }
+          if (!REGEX_LICENCIA_LIBRE.test(codLic)) {
+            errores.push({
+              nivel: 'obra',
+              codigo: 'LICENCIA_NO_LIBRE',
+              mensaje: '[' + obraId + '] El código de licencia "' + codLic + '" no declara una licencia libre reconocida (Dominio Público, CC0, CC-BY, Creative Commons).'
+            });
+          }
+        }
+
+        // Tonalidad obligatoria
+        const ton = obra.tonalidad;
+        if (!ton || !ton.tonica || typeof ton.tonicaClase !== 'number' || (ton.modo !== 'mayor' && ton.modo !== 'menor')) {
+          errores.push({
+            nivel: 'obra',
+            codigo: 'TONALIDAD_INVALIDA',
+            mensaje: '[' + obraId + '] Falta tonalidad estructurada (tonica, tonicaClase 0..11, modo mayor|menor).'
+          });
+        }
+
+        const nivelesObj = obra.niveles || {};
+        for (let i = 0; i < NIVELES_ORDEN.length; i++) {
+          const niv = NIVELES_ORDEN[i];
+          if (!nivelesObj[niv]) {
+            errores.push({
+              nivel: niv,
+              codigo: 'NIVEL_FALTANTE',
+              mensaje: '[' + obraId + '] Falta el arreglo del nivel "' + niv + '".'
+            });
+            continue;
+          }
+          const arr = obtenerArregloCancion(obra, niv);
+          resumenPorNivel[niv] = validarNivelArreglo(obra, niv, arr, errores, avisos);
+        }
+
+        const valido = errores.length === 0;
+        return {
+          valido: valido,
+          publicable: valido,
+          estadoCuarentena: valido ? 'aprobada' : 'cuarentena',
+          obraId: obraId,
+          titulo: obra.titulo || obraId,
+          tonalidad: obra.tonalidad || null,
+          procedencia: obra.procedencia || null,
+          licencia: obra.licencia || null,
+          errores: errores,
+          avisos: avisos,
+          resumenPorNivel: resumenPorNivel
+        };
+      }
+
+      function validarBibliotecaMusical(listaObras, opciones) {
+        const lista = Array.isArray(listaObras) ? listaObras : [];
+        const publicables = [];
+        const enCuarentena = [];
+        const reportes = [];
+        let totalErrores = 0;
+        let totalAvisos = 0;
+
+        for (let i = 0; i < lista.length; i++) {
+          const rep = validarObraMusical(lista[i], opciones);
+          reportes.push(rep);
+          totalErrores += rep.errores.length;
+          totalAvisos += rep.avisos.length;
+          if (rep.publicable) publicables.push(lista[i]);
+          else enCuarentena.push({ obra: lista[i], reporte: rep });
+        }
+
+        return {
+          valido: enCuarentena.length === 0 && publicables.length === lista.length,
+          totalObras: lista.length,
+          totalPublicables: publicables.length,
+          totalEnCuarentena: enCuarentena.length,
+          totalErrores: totalErrores,
+          totalAvisos: totalAvisos,
+          publicables: publicables,
+          enCuarentena: enCuarentena,
+          reportes: reportes
+        };
+      }
+
+      function prepararObraEnCuarentena(obraExterna, opciones) {
+        const reporte = validarObraMusical(obraExterna, opciones);
+        return {
+          obra: reporte.publicable ? obraExterna : null,
+          publicable: reporte.publicable,
+          estadoCuarentena: reporte.estadoCuarentena,
+          reporte: reporte
+        };
+      }
+
+      const RESULTADO_VALIDACION_BIBLIOTECA = validarBibliotecaMusical(CANCIONES_DEFINIDAS);
+      const CANCIONES = RESULTADO_VALIDACION_BIBLIOTECA.publicables;
 
       /* -----------------------------------------------------------------------
        * SENSIBILIDAD Y CALIBRACIÓN DE UMBRALES RMS
@@ -5511,7 +6282,9 @@
         ALTO_BASE_PARTITURA: ALTO_BASE_PARTITURA,
         FIGURAS_NOTA: FIGURAS_NOTA,
         FIGURAS_SILENCIO: FIGURAS_SILENCIO,
+        REGLAS_ARREGLO: REGLAS_ARREGLO,
         CANCIONES: CANCIONES,
+        RESULTADO_VALIDACION_BIBLIOTECA: RESULTADO_VALIDACION_BIBLIOTECA,
         CLAVE_STORAGE: CLAVE_STORAGE,
         AVISO_NOTA_REPETIDA: AVISO_NOTA_REPETIDA,
         esTeclaBlanca: esTeclaBlanca,
@@ -5539,6 +6312,9 @@
         calcularXContinuoPartitura: calcularXContinuoPartitura,
         construirCronogramaDemo: construirCronogramaDemo,
         evaluarEstadoDemoEnTiempo: evaluarEstadoDemoEnTiempo,
+        validarObraMusical: validarObraMusical,
+        validarBibliotecaMusical: validarBibliotecaMusical,
+        prepararObraEnCuarentena: prepararObraEnCuarentena,
         calcularUmbralesAudio: calcularUmbralesAudio,
         sugerirSensibilidadDesdeCalibracion: sugerirSensibilidadDesdeCalibracion,
         detectarPitchYin: detectarPitchYin,
@@ -6924,66 +7700,98 @@
 
       function dibujarSimboloSilencioSvg(grupo, item, espacio) {
         const x = item.x;
-        const yCentro = item.y;
-        if (item.tiempos >= 4) {
-          // Silencio de redonda: bloque colgado bajo la 4ª línea
+        const yTop = typeof item.yTopPentagrama === 'number' ? item.yTopPentagrama : (item.y - 2 * espacio);
+        const yCentro = yTop + 2 * espacio; // 3ª línea central del pentagrama
+
+        if (item.esCompasCompleto || item.tiempos >= 4) {
+          // Silencio de redonda o compás completo: bloque rectangular colgado DEBAJO de la 4ª línea
           grupo.appendChild(crearSvgEl('rect', {
-            x: x - 6,
-            y: yCentro - espacio,
-            width: 12,
-            height: espacio * 0.5,
+            x: (x - 6).toFixed(1),
+            y: (yTop + espacio).toFixed(1),
+            width: '12',
+            height: (espacio * 0.5).toFixed(1),
+            rx: '0.6',
             fill: 'currentColor'
           }));
-        } else if (item.tiempos >= 2) {
-          // Silencio de blanca (y con puntillo): bloque apoyado sobre la 3ª línea
+          return;
+        }
+
+        if (item.tiempos >= 2) {
+          // Silencio de blanca (2t o 3t en 4/4): bloque rectangular apoyado ENCIMA de la 3ª línea
           grupo.appendChild(crearSvgEl('rect', {
-            x: x - 6,
-            y: yCentro - espacio * 0.5,
-            width: 12,
-            height: espacio * 0.5,
+            x: (x - 6).toFixed(1),
+            y: (yCentro - espacio * 0.5).toFixed(1),
+            width: '12',
+            height: (espacio * 0.5).toFixed(1),
+            rx: '0.6',
             fill: 'currentColor'
           }));
         } else if (item.tiempos >= 1) {
-          // Silencio de negra clásico en zigzag limpio
+          // Silencio de negra caligráfico vectorial relleno (auténtico grabado musical)
+          const dNegra =
+            'M ' + (x - 2.3).toFixed(1) + ' ' + (yTop + 4.5).toFixed(1) +
+            ' L ' + (x + 3.6).toFixed(1) + ' ' + (yTop + 12.2).toFixed(1) +
+            ' C ' + (x + 1.0).toFixed(1) + ' ' + (yTop + 15.8).toFixed(1) + ', ' + (x - 0.6).toFixed(1) + ' ' + (yTop + 18.0).toFixed(1) + ', ' + (x + 3.3).toFixed(1) + ' ' + (yTop + 22.8).toFixed(1) +
+            ' L ' + (x + 4.4).toFixed(1) + ' ' + (yTop + 25.0).toFixed(1) +
+            ' C ' + (x + 1.6).toFixed(1) + ' ' + (yTop + 24.0).toFixed(1) + ', ' + (x - 1.2).toFixed(1) + ' ' + (yTop + 24.6).toFixed(1) + ', ' + (x - 1.0).toFixed(1) + ' ' + (yTop + 27.6).toFixed(1) +
+            ' C ' + (x - 0.8).toFixed(1) + ' ' + (yTop + 29.8).toFixed(1) + ', ' + (x + 1.0).toFixed(1) + ' ' + (yTop + 31.4).toFixed(1) + ', ' + (x + 2.4).toFixed(1) + ' ' + (yTop + 32.4).toFixed(1) +
+            ' L ' + (x + 1.5).toFixed(1) + ' ' + (yTop + 33.4).toFixed(1) +
+            ' C ' + (x - 1.8).toFixed(1) + ' ' + (yTop + 31.6).toFixed(1) + ', ' + (x - 4.4).toFixed(1) + ' ' + (yTop + 28.4).toFixed(1) + ', ' + (x - 3.6).toFixed(1) + ' ' + (yTop + 24.8).toFixed(1) +
+            ' C ' + (x - 2.9).toFixed(1) + ' ' + (yTop + 22.0).toFixed(1) + ', ' + (x - 0.2).toFixed(1) + ' ' + (yTop + 21.6).toFixed(1) + ', ' + (x + 1.2).toFixed(1) + ' ' + (yTop + 22.3).toFixed(1) +
+            ' L ' + (x - 3.8).toFixed(1) + ' ' + (yTop + 16.4).toFixed(1) +
+            ' C ' + (x - 1.0).toFixed(1) + ' ' + (yTop + 13.0).toFixed(1) + ', ' + (x + 0.5).toFixed(1) + ' ' + (yTop + 10.6).toFixed(1) + ', ' + (x - 3.1).toFixed(1) + ' ' + (yTop + 5.7).toFixed(1) +
+            ' Z';
           grupo.appendChild(crearSvgEl('path', {
-            d: 'M ' + (x - 2) + ' ' + (yCentro - 12) +
-               ' L ' + (x + 4) + ' ' + (yCentro - 5) +
-               ' L ' + (x - 3) + ' ' + (yCentro + 1) +
-               ' L ' + (x + 3) + ' ' + (yCentro + 7) +
-               ' C ' + (x - 2) + ' ' + (yCentro + 7) + ', ' + (x - 4) + ' ' + (yCentro + 11) + ', ' + (x) + ' ' + (yCentro + 13),
+            d: dNegra,
+            fill: 'currentColor'
+          }));
+        } else {
+          // Silencio de corchea (0.5 / 0.75) o semicorchea (0.25): gota rellena + bandera curva + asta inclinada
+          const xStemTop = x + 3.6;
+          const yStemTop = yTop + 12.2;
+          const xStemBot = x - 1.4;
+          const yStemBot = yTop + (item.tiempos <= 0.25 ? 32.5 : 30.2);
+
+          grupo.appendChild(crearSvgEl('circle', {
+            cx: (x - 2.2).toFixed(1),
+            cy: (yTop + 14.5).toFixed(1),
+            r: '2.5',
+            fill: 'currentColor'
+          }));
+          grupo.appendChild(crearSvgEl('path', {
+            d: 'M ' + (x - 1.5).toFixed(1) + ' ' + (yTop + 16.4).toFixed(1) +
+               ' Q ' + (x + 1.8).toFixed(1) + ' ' + (yTop + 16.6).toFixed(1) + ' ' + xStemTop.toFixed(1) + ' ' + yStemTop.toFixed(1) +
+               ' L ' + xStemBot.toFixed(1) + ' ' + yStemBot.toFixed(1),
             fill: 'none',
             stroke: 'currentColor',
-            'stroke-width': '2.1',
+            'stroke-width': '1.85',
             'stroke-linecap': 'round',
             'stroke-linejoin': 'round'
           }));
-        } else {
-          // Silencio de corchea (0.5 / 0.75) o semicorchea (0.25)
-          grupo.appendChild(crearSvgEl('circle', { cx: x - 2, cy: yCentro - 4, r: 2.2, fill: 'currentColor' }));
-          grupo.appendChild(crearSvgEl('path', {
-            d: 'M ' + (x - 2) + ' ' + (yCentro - 4) + ' Q ' + (x + 3) + ' ' + (yCentro - 4) + ' ' + (x + 4) + ' ' + (yCentro - 8) +
-               ' L ' + (x - 1) + ' ' + (yCentro + 9),
-            fill: 'none',
-            stroke: 'currentColor',
-            'stroke-width': '1.8',
-            'stroke-linecap': 'round'
-          }));
+
           if (item.tiempos <= 0.25) {
-            grupo.appendChild(crearSvgEl('circle', { cx: x - 3.5, cy: yCentro + 2, r: 2.1, fill: 'currentColor' }));
+            grupo.appendChild(crearSvgEl('circle', {
+              cx: (x - 3.6).toFixed(1),
+              cy: (yTop + 21.6).toFixed(1),
+              r: '2.4',
+              fill: 'currentColor'
+            }));
             grupo.appendChild(crearSvgEl('path', {
-              d: 'M ' + (x - 3.5) + ' ' + (yCentro + 2) + ' Q ' + (x + 1) + ' ' + (yCentro + 2) + ' ' + (x + 2.2) + ' ' + (yCentro - 1),
+              d: 'M ' + (x - 2.9).toFixed(1) + ' ' + (yTop + 23.4).toFixed(1) +
+                 ' Q ' + (x + 0.3).toFixed(1) + ' ' + (yTop + 23.6).toFixed(1) + ' ' + (x + 2.0).toFixed(1) + ' ' + (yTop + 19.6).toFixed(1),
               fill: 'none',
               stroke: 'currentColor',
-              'stroke-width': '1.6'
+              'stroke-width': '1.75',
+              'stroke-linecap': 'round'
             }));
           }
         }
 
         if (item.tienePuntillo) {
           grupo.appendChild(crearSvgEl('circle', {
-            cx: x + 10,
-            cy: yCentro - espacio * 0.5,
-            r: 2.1,
+            cx: (x + 9.5).toFixed(1),
+            cy: (yTop + 1.5 * espacio).toFixed(1),
+            r: '2.1',
             fill: 'currentColor'
           }));
         }
@@ -7006,12 +7814,12 @@
             if (lineasVistas.has(claveL)) continue;
             lineasVistas.add(claveL);
             grupo.appendChild(crearSvgEl('line', {
-              x1: cx - 10,
+              x1: cx - 11,
               y1: ly,
-              x2: cx + 10,
+              x2: cx + 11,
               y2: ly,
-              stroke: '#6B7280',
-              'stroke-width': '1.25'
+              stroke: '#4C5361',
+              'stroke-width': '1.35'
             }));
           }
         }

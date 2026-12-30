@@ -441,7 +441,13 @@ function crearMiniDomDesdeHtml(html) {
 
       const durDer = new Set(c.pistas.derecha.map(function (e) { return e.tiempos; }));
       const durIzq = new Set(c.pistas.izquierda.map(function (e) { return e.tiempos; }));
-      assert.ok(durDer.size >= 3 && durIzq.size >= 2, 'Duraciones variadas en ambas manos en ' + c.id);
+      assert.ok(durDer.size >= 3 && durIzq.size >= 1, 'Duraciones reales en ambas manos en ' + c.id);
+      const durIzqTresNiveles = new Set();
+      PianoCore.NIVELES_ORDEN.forEach(function (niv) {
+        const arr = PianoCore.obtenerArregloCancion(c, niv);
+        arr.pistas.izquierda.forEach(function (e) { durIzqTresNiveles.add(e.tiempos); });
+      });
+      assert.ok(durIzqTresNiveles.size >= 2, 'Duraciones variadas en izquierda a través de los 3 niveles en ' + c.id);
 
       for (const mano of ['derecha', 'izquierda']) {
         for (const ev of c.pistas[mano]) {
@@ -868,14 +874,17 @@ function crearMiniDomDesdeHtml(html) {
       return buf;
     }
 
-    // Extraer TODOS los pares simultáneos únicos reales de las 6 canciones en modo 'ambas'
+    // Extraer TODOS los pares simultáneos únicos reales de los 18 arreglos (6 canciones x 3 niveles) en modo 'ambas'
     const paresUnicos = new Map();
     for (const c of PianoCore.CANCIONES) {
-      const pasos = PianoCore.construirLineaTiempo(c, 'ambas');
-      for (const p of pasos) {
-        if (p.tipo === 'nota' && p.notas.length >= 2) {
-          const clave = p.notas.join(',');
-          if (!paresUnicos.has(clave)) paresUnicos.set(clave, p.notas.slice());
+      for (const niv of PianoCore.NIVELES_ORDEN) {
+        const arr = PianoCore.obtenerArregloCancion(c, niv);
+        const pasos = PianoCore.construirLineaTiempo(arr, 'ambas');
+        for (const p of pasos) {
+          if (p.tipo === 'nota' && p.notas.length === 2) {
+            const clave = p.notas.join(',');
+            if (!paresUnicos.has(clave)) paresUnicos.set(clave, p.notas.slice());
+          }
         }
       }
     }
@@ -1545,7 +1554,7 @@ function crearMiniDomDesdeHtml(html) {
       'Al ampliar bucle c. 1–2 → c. 1–3 durante Modo Escucha, debe avanzar al compás 3 (Fa4): ' + leyendaDemo.textContent
     );
 
-    // Mover inicio de bucle por delante del cursor actual (c. 4–5 estando en c. 3): debe saltar limpiamente al compás 4 (Do4)
+    // Mover inicio de bucle por delante del cursor actual (c. 4–5 estando en c. 3): debe saltar limpiamente al compás 4 (Mi4)
     const selIniDemo = domDemo.documentMock.getElementById('selBucleInicio');
     selFinDemo.value = '5';
     selFinDemo.dispatchEvent({ type: 'change' });
@@ -1553,7 +1562,7 @@ function crearMiniDomDesdeHtml(html) {
     selIniDemo.dispatchEvent({ type: 'change' });
     const ataquesAntesSalto = ataquesAudio;
     tickDemoEn(12.45);
-    assert.ok(leyendaDemo.textContent.includes('Do4'), 'Al mover el inicio del bucle por delante del cursor debe saltar al compás 4 (Do4): ' + leyendaDemo.textContent);
+    assert.ok(leyendaDemo.textContent.includes('Mi4'), 'Al mover el inicio del bucle por delante del cursor debe saltar al compás 4 (Mi4): ' + leyendaDemo.textContent);
     assert.ok(ataquesAudio > ataquesAntesSalto, 'Al saltar al nuevo inicio de bucle debe sonar su primera nota');
 
     // 4) Persistencia de mostrarNombresPartitura en localStorage + 0 choques verticales de yDedo en los 18 arreglos

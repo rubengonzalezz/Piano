@@ -5,7 +5,7 @@ Construir una webapp personal, 100 % gratuita, privada y en español (notas `Do,
 
 ## 2. Equipo de trabajo
 - **Coordinador:** Planifica fases, revisa riesgos técnicos, coordina entregas y mantiene este documento.
-- **Constructor:** Escribe y ajusta el código en pasos pequeños y verificables ([index.html](file:///Users/ruben/Desktop/PROYECTO%20PIANO/index.html), [abrir_en_iphone.py](file:///Users/ruben/Desktop/PROYECTO%20PIANO/abrir_en_iphone.py), [verificar_fase1.js](file:///Users/ruben/Desktop/PROYECTO%20PIANO/verificar_fase1.js), [verificar_fase2.js](file:///Users/ruben/Desktop/PROYECTO%20PIANO/verificar_fase2.js)).
+- **Constructor:** Escribe y ajusta el código en pasos pequeños y verificables ([index.html](file:///Users/ruben/Desktop/PROYECTO%20PIANO/index.html), [reglas_arreglos.md](file:///Users/ruben/Desktop/PROYECTO%20PIANO/reglas_arreglos.md), [validador_musical.js](file:///Users/ruben/Desktop/PROYECTO%20PIANO/validador_musical.js), [abrir_en_iphone.py](file:///Users/ruben/Desktop/PROYECTO%20PIANO/abrir_en_iphone.py), [verificar_fase1.js](file:///Users/ruben/Desktop/PROYECTO%20PIANO/verificar_fase1.js), [verificar_fase2.js](file:///Users/ruben/Desktop/PROYECTO%20PIANO/verificar_fase2.js)).
 - **Checker:** Audita cada entrega contra los criterios de «Terminado significa» con pruebas adversarias (puntuación mínima 4/5 para aprobar; máximo 2 rondas automáticas por entrega).
 
 ## 3. Decisiones técnicas y de diseño
@@ -31,6 +31,16 @@ Construir una webapp personal, 100 % gratuita, privada y en español (notas `Do,
    - **Scrubbing real:** arrastrar el pentagrama hacia atrás/adelante mueve en vivo `motor.irAEvento` al paso bajo el cursor y conserva esa posición al soltar y al reanudar `▶`.
 9. **Despliegue continuo gratuito (GitHub + Netlify):** Repositorio local conectado a `https://github.com/rubengonzalezz/Piano.git` con [.gitignore](file:///Users/ruben/Desktop/PROYECTO%20PIANO/.gitignore) (excluyendo `.cert_local/`). Netlify despliega automáticamente `index.html` con HTTPS real en ~15 s tras cada `git push origin main` (GitHub Pages quedó atascado en cola *Queued*).
 
+### Plan de 5 Bloques — Bloque 1: Corrección musical y validador (Aprobado 5/5)
+10. **Reglas de arreglo documentadas ([reglas_arreglos.md](file:///Users/ruben/Desktop/PROYECTO%20PIANO/reglas_arreglos.md)) y aplicadas a las 6 obras × 3 niveles (18 arreglos):**
+    - *Principiante:* melodía intacta; mano izquierda con 1 nota por compás siguiendo armonía real (única excepción: cadencia final `V→I` documentada, ej. `Sol2→Do3` en c.8 del Himno); posición de 5 dedos siempre que sea posible.
+    - *Intermedio:* quintas o acordes sencillos de 2 notas en blancas (o vals anatómico en `3/4` sin terceras `[5,1]`).
+    - *Experto:* tríadas completas (`5-3-1`) y arpegios tocables (`5-2-1`, `5-1-3-1` Alberti).
+    - *Correcciones clave:* *Himno de la Alegría (Principiante)* exactamente `Do, Sol, Do, Sol / Do, Sol, Do, Sol→Do` en 5 dedos `Sol2(5)–Re3(1)`; *Estrellita* en `2/4` real (1 nota/compás sin disonancias); *Cumpleaños feliz* y *Para Elisa* con anacrusa de `1t` en compás `0` + barra de compás `1` al inicio del compás 1 real + último compás compensado de `2t`; *Canon* en 9 compases con 1 redonda/compás en Principiante y arpegios `[5,2,1,2]` en Experto; líneas adicionales verificadas (`Sol2` en 1.ª línea de Fa, `Mi2`/`Do4`/`Sol3`/`La5` con sus líneas) y silencios vectoriales caligráficos auténticos.
+11. **Validador musical automático ([validador_musical.js](file:///Users/ruben/Desktop/PROYECTO%20PIANO/validador_musical.js) + `PianoCore.validarObraMusical` / `prepararObraEnCuarentena`):**
+    - Bloquea la publicación de cualquier obra que falle: suma exacta de compases/anacrusa, tonalidad y alteraciones permitidas (`ALTERACION_FUERA_DE_TONALIDAD`), líneas adicionales, coherencia armónica entre frases repetidas, cierre en tónica, digitación anatómica (prohibidas terceras `[5,1]`, dedos duplicados, orden invertido o saltos sin aviso), rango/5 dedos y procedencia/licencia libre obligatoria (bloquea cualquier rastro de marcas propietarias como `flowkey` incluso con flags `libre: true`).
+    - Esquema de datos listo para Fase 3 (importación MusicXML futura → cuarentena → validador → biblioteca, sin implementar aún la importación).
+
 ## 4. Limitaciones conocidas (honestidad técnica)
 - **Despliegue en iPhone resuelto vía Netlify + GitHub (100 % gratuito):** Al quedar atascada la cola de GitHub Pages en *Queued*, el usuario conectó su repositorio `Piano` a Netlify y ya accede sin avisos HTTPS desde el iPhone.
 - **Acústica real con acordes por micrófono (medido a 48 kHz con inarmonicidad de piano):**
@@ -52,7 +62,11 @@ Construir una webapp personal, 100 % gratuita, privada y en español (notas `Do,
   2. *Cambio de bucle / BPM en vuelta >= 1 durante Modo Escucha (Ronda 1 → 3/5):* Añadida `firmaBucleDemo` y reinicio seguro de `ultimaVuelta = 0` en `actualizarTickDemoContinua()` → verificado **5/5** sin re-ataques ni voces colgadas.
   3. *Detalles menores previos cerrados:* `mostrarNombresPartitura` persistido en `localStorage`, **0** choques verticales `yDedo` en los 18 arreglos y `liberarTeclasAncladas()` al navegar.
 
+- **Plan de 5 Bloques — Bloque 1, Corrección musical y validador (Checker 3/5 → 5/5):**
+  1. *Errores musicales previos:* Corregidos c.6 y cierre del *Himno Principiante*, compensación de anacrusa en *Cumpleaños feliz* y *Para Elisa*, digitaciones con dedo repetido en grado conjunto (*Estrellita* P/I/E e *Himno* I/E c.11–12), y silencios vectoriales caligráficos.
+  2. *Brechas del validador detectadas por el Checker en Ronda 1 (3/5 → 5/5):* Añadidas validación real de escala/tonalidad (`ALTERACION_FUERA_DE_TONALIDAD`) y bloqueo estricto contra menciones propietarias (`PROCEDENCIA_O_LICENCIA_PROPIETARIA`) con 8/8 pruebas doradas negativas.
+
 ## 6. Estado actual y qué fase toca
 - **Fase 1:** Completa (`18/18` tests, 0 regresiones).
-- **Fase 2 — Bloque 1:** Aprobado por el Checker (**5/5**, `16/16` tests en verde) y desplegado vía GitHub → Netlify.
-- **Siguiente paso:** Prueba visual y de fluidez del usuario en iPhone (Modo Escucha continuo y Modo Espera), y prueba real frente al piano antes de proponer las comprobaciones del siguiente bloque de Fase 2 (modo ritmo con metrónomo, lecciones progresivas o estadísticas).
+- **Fase 2 — Bloque 1 (Corrección musical y validador):** Aprobado por el Checker (**5/5**, `6/6` obras / `18/18` arreglos validados, `8/8` pruebas doradas negativas bloqueadas, `16/16` en `verificar_fase2.js`, simulación móvil horizontal `844×390` en verde) y subido a GitHub → Netlify.
+- **Siguiente paso:** Mostrar al usuario el resultado del validador del Bloque 1 y esperar su luz verde para iniciar el **Bloque 2 (Diseño A: «Sala de práctica nocturna»)**, seguido en orden por los Bloques 3, 4 y 5.
