@@ -1088,7 +1088,7 @@ function crearMiniDomDesdeHtml(html) {
     assert.strictEqual(dom.documentMock.getElementById('tiradorBucleDer'), tirDerAntes, 'La instancia DOM del tirador se conserva incluso durante y tras el arrastre');
 
     // 2) Invariante estricto Piano ↔ Manos SVG en iPhone vertical (390x844) en Para Elisa:
-    //    (a) Zoom adaptable (~965px) y (b) forzar88Teclas (390px reales!)
+    //    (a) 88 teclas completas por defecto (390px reales!) y (b) modo Zoom zona opcional (>390px + minimapa)
     dom.windowMock.innerWidth = 390;
     dom.windowMock.innerHeight = 844;
     const pianoScroll = dom.documentMock.getElementById('piano88Scroll');
@@ -1097,18 +1097,19 @@ function crearMiniDomDesdeHtml(html) {
     vaciarRaf(1);
     const escenario = dom.documentMock.getElementById('piano88Escenario');
     const capaManos = dom.documentMock.getElementById('capaManosSvg');
-    const anchoAdaptado = parseFloat(escenario.style.width);
-    const vbAdaptado = Number(String(capaManos.getAttribute('viewBox') || '').split(/\s+/)[2]);
-    assert.ok(anchoAdaptado >= 850 && anchoAdaptado <= 1150, 'En iPhone vertical el ancho adaptable para Para Elisa debe estar ~965px (obtenido: ' + anchoAdaptado + 'px)');
-    assert.strictEqual(anchoAdaptado, vbAdaptado, 'Invariante estricto: escenario.width === capaManosSvg viewBox width (' + anchoAdaptado + ' vs ' + vbAdaptado + ')');
-
-    const chk88 = dom.documentMock.getElementById('chkVista88Completa');
-    chk88.checked = true;
-    chk88.dispatchEvent({ type: 'change' });
     const ancho88 = parseFloat(escenario.style.width);
     const vb88 = Number(String(capaManos.getAttribute('viewBox') || '').split(/\s+/)[2]);
-    assert.strictEqual(ancho88, 390, 'Con forzar88Teclas en iPhone vertical (390px) el escenario debe medir exactamente 390px');
+    assert.strictEqual(ancho88, 390, 'Por defecto (88 teclas) en iPhone vertical (390px) el escenario debe medir exactamente 390px');
     assert.strictEqual(ancho88, vb88, 'Invariante estricto 0 px desfase en modo 88 teclas en 390px (' + ancho88 + ' vs ' + vb88 + ')');
+
+    const chk88 = dom.documentMock.getElementById('chkVista88Completa');
+    chk88.checked = false;
+    chk88.dispatchEvent({ type: 'change' });
+    const anchoZoom = parseFloat(escenario.style.width);
+    const vbZoom = Number(String(capaManos.getAttribute('viewBox') || '').split(/\s+/)[2]);
+    assert.ok(anchoZoom > 550 && anchoZoom <= 1400, 'Al activar Zoom zona en iPhone vertical debe ampliar la zona usada (obtenido: ' + anchoZoom + 'px)');
+    assert.strictEqual(anchoZoom, vbZoom, 'Invariante estricto 0 px desfase en modo Zoom (' + anchoZoom + ' vs ' + vbZoom + ')');
+    assert.strictEqual(dom.documentMock.getElementById('minimapa88').classList.contains('visible'), true, 'En modo Zoom debe mostrarse el minimapa de 88 teclas');
   });
 
   // 10. Las 6 canciones × 3 niveles = 18 arreglos completos + persistencia localStorage + postura multi-dedo SVG
@@ -1524,8 +1525,7 @@ function crearMiniDomDesdeHtml(html) {
     domDemo.documentMock.getElementById('selBucleFin').value = '2';
     domDemo.documentMock.getElementById('chkBucleActivo').checked = true;
     domDemo.documentMock.getElementById('chkBucleActivo').dispatchEvent({ type: 'change' });
-    domDemo.documentMock.getElementById('btnModoEscuchar').click();
-    domDemo.documentMock.getElementById('btnPlayPractica').click();
+    domDemo.documentMock.getElementById('btnEscucharTop').click();
     await Promise.resolve();
     await Promise.resolve();
 
@@ -1592,6 +1592,267 @@ function crearMiniDomDesdeHtml(html) {
       }
     }
     assert.strictEqual(choquesDedo, 0, 'Debe haber 0 choques verticales de yDedo en los 18 arreglos (detectados: ' + choquesDedo + ')');
+  });
+
+  // 14. Biblioteca Nocturna (Bloque 2): metadatos exactos por nivel, sin segmentado en tarjetas, «Seguir practicando», portadas SVG únicas y minutos hoy
+  probar('F2.14 — Biblioteca Bloque 2: metadatos exactos por nivel (Himno 8/16, Para Elisa 8/8/12), sin segmentado en tarjetas, «Seguir practicando», portadas melódicas SVG únicas (sin stock/degradados) y minutos hoy', function () {
+    // Logotipo sin degradados ni fotos de stock en toda la app
+    const matchLogo = html.match(/<svg[^>]*id=["']logoPianoSvg["'][\s\S]*?<\/svg>/i);
+    assert.ok(matchLogo, 'Debe existir el logotipo inline #logoPianoSvg');
+    assert.ok(!/linearGradient|radialGradient/i.test(matchLogo[0]), 'El logotipo no debe llevar degradados');
+    assert.ok(!/<img\b/i.test(html), 'Cero imágenes/fotos de stock en index.html');
+
+    // Portadas melódicas SVG únicas para cada una de las 6 obras
+    const portadasSet = new Set();
+    for (const c of PianoCore.CANCIONES) {
+      const svgCov = PianoCore.generarPortadaMelodicaSvg(c, 'principiante');
+      assert.ok(svgCov.includes('<svg') && svgCov.includes('<path'), 'Portada melódica vectorial válida para ' + c.id);
+      assert.ok(!/linearGradient|radialGradient|<img/i.test(svgCov), 'Portada sin degradados ni stock en ' + c.id);
+      portadasSet.add(svgCov);
+    }
+    assert.strictEqual(portadasSet.size, 6, 'Las 6 obras deben generar 6 portadas melódicas distintas');
+
+    // Metadatos exactos por nivel en MotorPractica + minutos hoy
+    const stB2 = crearStorageMemoria();
+    const mB2 = PianoCore.crearMotorPractica({ cancionId: 'himno-alegria', storage: stB2 });
+    let res = mB2.obtenerResumenCanciones();
+    const himnoP = res.find(function (r) { return r.id === 'himno-alegria'; });
+    const elisaP = res.find(function (r) { return r.id === 'para-elisa'; });
+    assert.strictEqual(himnoP.totalCompases, 8, 'Himno Principiante debe mostrar 8 compases');
+    assert.strictEqual(himnoP.dificultadPuntos, '●○○');
+    assert.strictEqual(elisaP.totalCompases, 8, 'Para Elisa Principiante debe mostrar 8 compases');
+
+    mB2.cambiarNivel('intermedio', 'himno-alegria');
+    mB2.cambiarNivel('intermedio', 'para-elisa');
+    res = mB2.obtenerResumenCanciones();
+    assert.strictEqual(res.find(function (r) { return r.id === 'himno-alegria'; }).totalCompases, 16, 'Himno Intermedio debe mostrar 16 compases');
+    assert.strictEqual(res.find(function (r) { return r.id === 'himno-alegria'; }).dificultadPuntos, '●●○');
+    assert.strictEqual(res.find(function (r) { return r.id === 'para-elisa'; }).totalCompases, 8, 'Para Elisa Intermedio debe mostrar 8 compases');
+
+    mB2.cambiarNivel('experto', 'para-elisa');
+    res = mB2.obtenerResumenCanciones();
+    assert.strictEqual(res.find(function (r) { return r.id === 'para-elisa'; }).totalCompases, 12, 'Para Elisa Experto debe mostrar 12 compases');
+    assert.strictEqual(res.find(function (r) { return r.id === 'para-elisa'; }).dificultadPuntos, '●●●');
+
+    // Minutos practicados hoy acumulados y restaurados
+    mB2.registrarTiempoPractica(65);
+    mB2.guardarStorage();
+    assert.strictEqual(mB2.obtenerMinutosHoy(), 1, 'Debe sumar minutos practicados hoy');
+    const mB2Restaurado = PianoCore.crearMotorPractica({ storage: stB2 });
+    assert.strictEqual(mB2Restaurado.obtenerMinutosHoy(), 1, 'Minutos practicados hoy deben persistir en localStorage');
+
+    // Montar UI y comprobar ausencia de segmentado de nivel en tarjetas, actualización al volver y «Seguir practicando»
+    const domB = crearMiniDomDesdeHtml(html);
+    let colaRafB = [];
+    const ctxB = vm.createContext({
+      window: domB.windowMock,
+      document: domB.documentMock,
+      navigator: domB.windowMock.navigator,
+      performance: domB.windowMock.performance,
+      requestAnimationFrame: function (cb) { colaRafB.push(cb); return colaRafB.length; },
+      setTimeout: setTimeout,
+      clearTimeout: clearTimeout,
+      console: console,
+      Float32Array: Float32Array,
+      Math: Math,
+      Date: Date,
+      Map: Map,
+      Set: Set,
+      Number: Number,
+      String: String,
+      Boolean: Boolean,
+      Array: Array,
+      Object: Object,
+      JSON: JSON,
+      Error: Error,
+      Infinity: Infinity
+    });
+    ctxB.globalThis = ctxB;
+    new vm.Script(codigoJs, { filename: 'index.html' }).runInContext(ctxB);
+
+    const listaBib = domB.documentMock.getElementById('listaCancionesBiblioteca');
+    assert.strictEqual(listaBib.children.length, 6);
+    assert.strictEqual(listaBib.querySelectorAll('.bib-niveles').length, 0, 'No debe haber segmentado de niveles en las tarjetas de Biblioteca');
+    assert.strictEqual(listaBib.querySelectorAll('.bib-nivel-btn').length, 0, 'No debe haber botones de nivel dentro de las tarjetas de Biblioteca');
+
+    // Tarjeta Himno (índice 3) arranca en 8 compases (Principiante)
+    assert.strictEqual(listaBib.children[3].dataset.compases, '8', 'Himno en Biblioteca debe mostrar 8 compases en Principiante');
+
+    // Abrir Himno, cambiar a Intermedio DENTRO de práctica, avanzar al compás 3 y volver a Biblioteca
+    listaBib.children[3].click();
+    const pendientesB = colaRafB.splice(0);
+    for (let i = 0; i < pendientesB.length; i++) pendientesB[i](Date.now());
+    domB.documentMock.getElementById('btnNivelIntermedio').click();
+    for (let k = 0; k < 8; k++) {
+      domB.windowMock.dispatchEvent({ type: 'keydown', code: 'ArrowRight', target: { tagName: 'BODY' } });
+    }
+    domB.documentMock.getElementById('btnVolverBiblioteca').click();
+
+    assert.strictEqual(listaBib.children[3].dataset.compases, '16', 'Al volver a Biblioteca tras elegir Intermedio, Himno debe actualizarse a 16 compases');
+    const txtSeguirMeta = domB.documentMock.getElementById('txtSeguirMeta').innerHTML;
+    assert.ok(txtSeguirMeta.includes('Compás 3 de 16'), '«Seguir practicando» debe mostrar el compás donde iba (Compás 3 de 16): ' + txtSeguirMeta);
+    assert.strictEqual(domB.documentMock.getElementById('txtSeguirTitulo').textContent, 'Himno de la Alegría');
+
+    // Botón «Continuar» entra directo en práctica con esa obra
+    domB.documentMock.getElementById('btnContinuarPractica').click();
+    assert.strictEqual(domB.documentMock.getElementById('vista-practica').classList.contains('oculto'), false);
+  });
+
+  // 15. Layout Bloque 2 («Sala de práctica nocturna») en móvil horizontal 844x390 + aviso anticipado de desplazamiento
+  probar('F2.15 — Layout Bloque 2 en 844×390: cabecera con texto visible, ▶ fuera del teclado, partitura centro > teclado abajo (~1/3), 88 teclas atenuadas + corchete + zoom/minimapa, siluetas solo en pausa, nota 1 visible al inicio y aviso anticipado de desplazamiento', function () {
+    // Verificar orden vertical en HTML: cabecera -> .mitad-partitura (centro) -> .mitad-piano (abajo)
+    const idxHeader = html.indexOf('id="barraSuperiorPiano"');
+    const idxPartitura = html.indexOf('class="mitad-partitura"');
+    const idxPiano = html.indexOf('class="mitad-piano"');
+    assert.ok(idxHeader > 0 && idxPartitura > idxHeader && idxPiano > idxPartitura, 'El orden vertical debe ser: Cabecera -> Partitura en el centro -> Teclado abajo');
+
+    // Verificar que #btnPlayPractica y #btnEscucharTop están dentro de la cabecera (antes de .mitad-partitura y FUERA de .mitad-piano)
+    const idxPlay = html.indexOf('id="btnPlayPractica"');
+    const idxEscuchar = html.indexOf('id="btnEscucharTop"');
+    assert.ok(idxPlay > idxHeader && idxPlay < idxPartitura, '#btnPlayPractica debe estar en la cabecera, fuera del teclado');
+    assert.ok(idxEscuchar > idxHeader && idxEscuchar < idxPartitura, '#btnEscucharTop debe estar en la cabecera, fuera del teclado');
+
+    // Verificar que .leyenda-musical-discreta está arriba a la derecha (Netlify-safe, nunca bottom)
+    const matchLeyendaCss = html.match(/\.leyenda-musical-discreta\s*\{[^}]*\}/);
+    assert.ok(matchLeyendaCss && /top:\s*\d+px/i.test(matchLeyendaCss[0]) && !/bottom:/i.test(matchLeyendaCss[0]), '.leyenda-musical-discreta debe estar arriba a la derecha (Netlify-safe)');
+
+    // Simulación móvil horizontal 844x390
+    const domH = crearMiniDomDesdeHtml(html);
+    domH.windowMock.innerWidth = 844;
+    domH.windowMock.innerHeight = 390;
+    const areaPart = domH.documentMock.getElementById('areaPartituraMovil');
+    areaPart.clientWidth = 740;
+    areaPart.clientHeight = 200; // ~55% de 390px (partitura grande en el centro)
+    const pianoScroll = domH.documentMock.getElementById('piano88Scroll');
+    pianoScroll.clientWidth = 844;
+    pianoScroll.clientHeight = 122; // ~33% de 390px (teclado abajo ~1/3)
+    const pianoTeclas = domH.documentMock.getElementById('piano88Teclas');
+    pianoTeclas.clientHeight = 102;
+    const cursorFijo = domH.documentMock.getElementById('cursorPartituraFijo');
+    cursorFijo.offsetLeft = 178; // clamp(78px, 24%, 185px) en 740px
+
+    let colaRafH = [];
+    const ctxH = vm.createContext({
+      window: domH.windowMock,
+      document: domH.documentMock,
+      navigator: domH.windowMock.navigator,
+      performance: domH.windowMock.performance,
+      requestAnimationFrame: function (cb) { colaRafH.push(cb); return colaRafH.length; },
+      setTimeout: setTimeout,
+      clearTimeout: clearTimeout,
+      console: console,
+      Float32Array: Float32Array,
+      Math: Math,
+      Date: Date,
+      Map: Map,
+      Set: Set,
+      Number: Number,
+      String: String,
+      Boolean: Boolean,
+      Array: Array,
+      Object: Object,
+      JSON: JSON,
+      Error: Error,
+      Infinity: Infinity
+    });
+    ctxH.globalThis = ctxH;
+    new vm.Script(codigoJs, { filename: 'index.html' }).runInContext(ctxH);
+
+    function flushRaf() {
+      const p = colaRafH.slice();
+      colaRafH = [];
+      for (let i = 0; i < p.length; i++) p[i](Date.now());
+    }
+
+    // Abrir Estrellita (índice 1 en Biblioteca) en 844x390
+    const listaBib = domH.documentMock.getElementById('listaCancionesBiblioteca');
+    listaBib.children[1].click();
+    flushRaf();
+
+    // 1) Todos los controles de la cabecera tienen texto visible y caben en 844x390 con safe-area (~726px) + scroll seguro
+    const matchCompactCss = html.match(/@media\s*\(max-height:\s*440px\)\s*\{[\s\S]*?<\/style>/);
+    assert.ok(matchCompactCss, 'Debe existir @media (max-height: 440px)');
+    assert.ok(/\.barra-piano-top[\s\S]*?overflow-x:\s*auto/i.test(matchCompactCss[0]), '.barra-piano-top debe incluir overflow-x: auto en @media (max-height: 440px)');
+    assert.ok(/\.btn-nivel-top[\s\S]*?max-width:\s*132px/i.test(matchCompactCss[0]), '.btn-nivel-top debe acotar max-width a 132px en móvil horizontal');
+
+    assert.strictEqual(domH.documentMock.getElementById('txtManoTopLabel').textContent, 'Ambas');
+    assert.ok(domH.documentMock.getElementById('txtBucleTopLabel').textContent.includes('Bucle'));
+    assert.ok(domH.documentMock.getElementById('txtVelocidadTopLabel').textContent.includes('BPM'));
+    assert.ok(domH.documentMock.getElementById('txtEscucharTop').textContent.includes('Escuchar'));
+
+    // Estimación conservadora de ancho total de los 10 botones en 844x390 compacto (<= 720px)
+    const textosFila = [
+      '← Inicio', '⏮ c.1', 'Nivel', '▶ Practicar', 'Escuchar',
+      domH.documentMock.getElementById('txtManoTopLabel').textContent,
+      domH.documentMock.getElementById('txtBucleTopLabel').textContent,
+      domH.documentMock.getElementById('txtVelocidadTopLabel').textContent,
+      domH.documentMock.getElementById('txtMicroTopLabel').textContent,
+      'Ajustes'
+    ];
+    let anchoEstimadoPx = 16 + (textosFila.length - 1) * 4;
+    textosFila.forEach(function (t, idxBtn) {
+      anchoEstimadoPx += (idxBtn === 2) ? 132 : (Math.ceil(t.length * 6.4) + 14);
+    });
+    assert.ok(anchoEstimadoPx <= 720, 'Los 10 botones de cabecera deben caber holgados en <=720px (estimado: ' + anchoEstimadoPx + 'px)');
+
+    // 2) Nota 1 del compás 1 visible dentro del viewport al empezar (desplazamiento inicial corregido)
+    const pistaEnv = domH.documentMock.getElementById('pistaPartituraEnvoltorio');
+    const mTx = String(pistaEnv.style.transform || '').match(/translate3d\((-?[\d.]+)px/);
+    assert.ok(mTx, 'La pista debe aplicar translate3d');
+    const tx0 = parseFloat(mTx[1]);
+    const gEst = PianoCore.calcularGeometriaPartitura(PianoCore.obtenerArregloCancion(PianoCore.obtenerCancionPorId('estrellita'), 'principiante'));
+    const escH = Math.min(370, Math.max(150, Math.floor(areaPart.clientHeight - 12))) / PianoCore.ALTO_BASE_PARTITURA;
+    const xNota0EnPantalla = tx0 + gEst.pasos[0].x * escH;
+    assert.ok(xNota0EnPantalla >= 40 && xNota0EnPantalla <= 260, 'Al empezar, la 1ª nota del compás 1 debe ser visible bajo el cursor (x=' + xNota0EnPantalla.toFixed(1) + 'px)');
+
+    // 3) Por defecto: 88 teclas completas (844px), octavas no usadas atenuadas y corchete «zona de esta obra» visible
+    assert.strictEqual(parseFloat(domH.documentMock.getElementById('piano88Escenario').style.width), 844);
+    const teclasFuera = pianoTeclas.children.filter(function (n) { return n.classList.contains('fuera-rango'); });
+    assert.ok(teclasFuera.length >= 45, 'Las teclas fuera del rango de la obra deben estar atenuadas (' + teclasFuera.length + ')');
+    const corchete = domH.documentMock.getElementById('corcheteZonaObra');
+    assert.strictEqual(corchete.style.display, 'flex', 'El corchete «zona de esta obra» debe ser visible en 88 teclas');
+    assert.strictEqual(domH.documentMock.getElementById('corcheteZonaLabel').textContent, 'zona de esta obra');
+    assert.strictEqual(domH.documentMock.getElementById('minimapa88').classList.contains('visible'), false, 'Minimapa oculto en modo 88 teclas');
+
+    // 4) Siluetas de manos SVG visibles SOLO en pausa; al practicar desaparecen y aparecen pastillas de dedo grandes
+    const capaManos = domH.documentMock.getElementById('capaManosSvg');
+    const capaPastillas = domH.documentMock.getElementById('capaPastillasDedos');
+    assert.ok(capaManos.children.length >= 1, 'En pausa deben mostrarse las siluetas de manos SVG');
+    assert.strictEqual(capaPastillas.children.length, 0, 'En pausa no se duplican pastillas sobre las siluetas');
+
+    domH.documentMock.getElementById('btnPlayPractica').click();
+    assert.strictEqual(domH.documentMock.getElementById('vista-practica').getAttribute('data-estado'), 'practicando');
+    assert.strictEqual(capaManos.children.length, 0, 'Durante la práctica NO debe haber siluetas de manos');
+    assert.ok(capaPastillas.children.length >= 1, 'Durante la práctica deben mostrarse las pastillas grandes de dedo (1–5)');
+
+    // 5) Aviso anticipado de desplazamiento de mano en Principiante (Estrellita: antes del compás 3 La4 en paso 4)
+    domH.documentMock.getElementById('controlesIzquierdaPracticando').click(); // pausar para avanzar con flechas
+    // Paso 0 (Do4), Paso 1 (Do4), Paso 2 (Sol4, 2 pasos antes de La4 en paso 4!)
+    domH.windowMock.dispatchEvent({ type: 'keydown', code: 'ArrowRight', target: { tagName: 'BODY' } });
+    domH.windowMock.dispatchEvent({ type: 'keydown', code: 'ArrowRight', target: { tagName: 'BODY' } });
+    const avisoDesp = domH.documentMock.getElementById('avisoDesplazamientoMano');
+    assert.strictEqual(avisoDesp.classList.contains('visible'), true, '2 pasos antes del desplazamiento a La4 debe mostrarse el aviso anticipado');
+    assert.ok(avisoDesp.textContent.toLowerCase().includes('próximo cambio') && avisoDesp.textContent.includes('La4'), 'Aviso anticipado claro: ' + avisoDesp.textContent);
+    const teclasNuevaPos = pianoTeclas.children.filter(function (n) { return n.classList.contains('nueva-posicion-der'); });
+    assert.ok(teclasNuevaPos.length >= 5, 'Las teclas de rangoNuevo deben resaltarse suavemente ANTES de llegar al desplazamiento (' + teclasNuevaPos.length + ')');
+
+    // 6) Conmutar a Zoom zona -> amplía teclado y muestra minimapa de 88 teclas
+    domH.documentMock.getElementById('btnAlternarZoomTeclado').click();
+    assert.ok(parseFloat(domH.documentMock.getElementById('piano88Escenario').style.width) > 844, 'En modo Zoom el escenario debe ampliarse por encima del ancho contenedor');
+    assert.strictEqual(domH.documentMock.getElementById('minimapa88').classList.contains('visible'), true, 'En modo Zoom el minimapa de 88 teclas debe mostrarse');
+    assert.strictEqual(corchete.style.display, 'none', 'En modo Zoom el corchete de 88 teclas se oculta');
+
+    // 7) Regresión flujo Escuchar -> ❚❚ Pausa -> ▶ Practicar: SIEMPRE entra en Modo Espera y NO re-dispara Escuchar
+    domH.documentMock.getElementById('btnEscucharTop').click();
+    assert.strictEqual(domH.documentMock.getElementById('vista-practica').getAttribute('data-estado'), 'practicando');
+    assert.strictEqual(domH.documentMock.getElementById('btnModoEscuchar').classList.contains('activo'), true);
+    domH.documentMock.getElementById('controlesIzquierdaPracticando').click(); // Pausa
+    assert.strictEqual(domH.documentMock.getElementById('vista-practica').getAttribute('data-estado'), 'pausa');
+    domH.documentMock.getElementById('btnPlayPractica').click(); // ▶ Practicar
+    assert.strictEqual(domH.documentMock.getElementById('vista-practica').getAttribute('data-estado'), 'practicando');
+    assert.strictEqual(domH.documentMock.getElementById('txtEscucharTop').textContent, 'Escuchar', 'Tras Escuchar -> Pausa -> Practicar, no debe reactivar Escuchar');
+    assert.strictEqual(domH.documentMock.getElementById('btnModoEspera').classList.contains('activo'), true, 'Popover sincronizado en Modo Espera');
+    assert.strictEqual(domH.documentMock.getElementById('btnModoEscuchar').classList.contains('activo'), false, 'Modo Escuchar desmarcado tras pulsar Practicar');
   });
 
   console.log('\n--------------------------------------------------------------------');

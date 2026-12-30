@@ -97,11 +97,26 @@ resultado.reportes.forEach(function (rep, idx) {
     if (!r) return;
     totalArreglosVerificados++;
     const anaTxt = r.anacrusaTiempos > 0 ? (' · anacrusa ' + r.anacrusaTiempos + 't compensada') : '';
+    const durTxt = r.duracionTexto ? (' · ~' + r.duracionTexto + ' a ' + r.bpmRecomendado + ' BPM') : '';
     console.log(
       '   - ' + Core.ETIQUETAS_NIVEL[niv].padEnd(13) + ': ' +
-      r.compas + ', ' + String(r.compases).padStart(2) + ' compases (' + r.totalTiempos + 't)' +
+      r.compas + ', ' + String(r.compases).padStart(2) + ' compases (' + r.totalTiempos + 't' + durTxt + ')' +
       anaTxt + ' · ' + r.notasLineasAdicionales + ' notas con líneas adicionales verificadas'
     );
+    if (niv === 'principiante') {
+      const desps = r.desplazamientosValidados || [];
+      if (desps.length === 0) {
+        console.log('     Desplazamientos Principiante: 0 (cabe íntegramente en posición fija de 5 dedos)');
+      } else {
+        console.log('     Desplazamientos Principiante validados (' + desps.length + '):');
+        desps.forEach(function (d) {
+          console.log(
+            '       · c.' + d.compas + ' (t=' + d.tiempoInicio + ', ' + d.mano + ' → ' + d.notaDestinoNombre +
+            ', rango ' + Core.midiANombre(d.rangoNuevo[0]) + '–' + Core.midiANombre(d.rangoNuevo[1]) + '): «' + d.mensaje + '»'
+          );
+        });
+      }
+    }
   });
 
   if (rep.avisos.length > 0) {
@@ -303,9 +318,24 @@ ejecutarPruebaDorada(
   ['PROCEDENCIA_O_LICENCIA_PROPIETARIA', 'LICENCIA_NO_LIBRE']
 );
 
+// Dorada 9: Eliminar un desplazamiento de mano en Principiante (Estrellita c.3 La4) -> DESPLAZAMIENTO_MANO_SIN_MARCAR
+const estrellitaBase = buscarObra('estrellita');
+ejecutarPruebaDorada(
+  9,
+  'Desplazamiento fuera de ventana de 5 dedos sin marcar en Estrellita Principiante (c.3 La4)',
+  function () {
+    const copia = clonarProfundo(estrellitaBase);
+    copia.niveles.principiante.cambiosPosicion = copia.niveles.principiante.cambiosPosicion.filter(function (cp) {
+      return cp.compas !== 3;
+    });
+    return copia;
+  },
+  ['DESPLAZAMIENTO_MANO_SIN_MARCAR']
+);
+
 console.log('\n====================================================================');
 if (fallos === 0) {
-  console.log('RESULTADO FINAL: 100 % EN VERDE — 6/6 obras (18/18 arreglos) + 8/8 pruebas doradas negativas.');
+  console.log('RESULTADO FINAL: 100 % EN VERDE — 6/6 obras (18/18 arreglos) + 9/9 pruebas doradas negativas.');
   process.exit(0);
 } else {
   console.error('RESULTADO FINAL: ' + fallos + ' fallo(s) detectado(s).');
