@@ -318,7 +318,7 @@ ejecutarPruebaDorada(
   ['PROCEDENCIA_O_LICENCIA_PROPIETARIA', 'LICENCIA_NO_LIBRE']
 );
 
-// Dorada 9: Eliminar un desplazamiento de mano en Principiante (Estrellita c.3 La4) -> DESPLAZAMIENTO_MANO_SIN_MARCAR
+// Dorada 9: Eliminar un desplazamiento de mano en Principiante (Estrellita c.2 -> c.3 La4) -> DESPLAZAMIENTO_MANO_SIN_MARCAR
 const estrellitaBase = buscarObra('estrellita');
 ejecutarPruebaDorada(
   9,
@@ -326,7 +326,7 @@ ejecutarPruebaDorada(
   function () {
     const copia = clonarProfundo(estrellitaBase);
     copia.niveles.principiante.cambiosPosicion = copia.niveles.principiante.cambiosPosicion.filter(function (cp) {
-      return cp.compas !== 3;
+      return cp.compas !== 2 && cp.compas !== 3;
     });
     return copia;
   },
