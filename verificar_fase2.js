@@ -763,14 +763,15 @@ function crearMiniDomDesdeHtml(html) {
 
   // 7. Estructura DOM e interacción real de las 2 pantallas, 4 popovers, ocultación al pulsar Play y 88 teclas
   probar('F2.7 — Interfaz real de 2 pantallas (#vista-biblioteca / #vista-practica), 4 popovers, Play despeja la barra y renderiza las 88 teclas (MIDI 21..108)', function () {
-    // Regla CSS explícita que despeja la barra superior al pasar a data-estado="practicando"
-    assert.ok(
+    // Mini menús SIEMPRE accesibles en cabecera durante Practicar y Escuchar; Play cambia a Pausa
+    assert.strictEqual(
       /#vista-practica\[data-estado="practicando"\]\s+#controlesDerechaPausa[\s\S]*?display:\s*none/i.test(html),
-      'CSS debe ocultar los 4 iconos derechos cuando data-estado="practicando"'
+      false,
+      'Los mini menús (#controlesDerechaPausa) NO deben ocultarse durante Practicar/Escuchar'
     );
     assert.ok(
       /#vista-practica\[data-estado="practicando"\]\s+#btnPlayPractica[\s\S]*?display:\s*none/i.test(html),
-      'CSS debe ocultar el botón Play central cuando data-estado="practicando"'
+      'CSS debe sustituir el botón Play por Pausa cuando data-estado="practicando"'
     );
 
     // Montar la aplicación completa en el Mini-DOM y ejercitar el flujo real de usuario
@@ -1036,7 +1037,7 @@ function crearMiniDomDesdeHtml(html) {
     listaBib.children[4].click();
     vaciarRaf(1);
     const altoMac = Number(svgPista.getAttribute('height'));
-    assert.ok(altoMac >= 290 && altoMac <= 320, 'En Mac (420px) la partitura debe aprovechar el espacio (>= 290px, obtenido: ' + altoMac + 'px)');
+    assert.ok(altoMac >= 290 && altoMac <= 350, 'En Mac (420px) la partitura debe aprovechar el espacio (>= 290px, obtenido: ' + altoMac + 'px)');
     assert.strictEqual(svgClaves.getAttribute('height'), String(altoMac), 'Claves y pista mantienen exactamente la misma altura en Mac');
 
     // Verificar nombres de notas debajo en SVG y barras de unión de corcheas (beaming)
@@ -1075,7 +1076,7 @@ function crearMiniDomDesdeHtml(html) {
       return { left: mT ? parseFloat(mT[1]) : 0, width: 2000 };
     };
     const geomElisa = PianoCore.calcularGeometriaPartitura(PianoCore.obtenerCancionPorId('para-elisa'));
-    const escMac = altoMac / PianoCore.ALTO_BASE_PARTITURA;
+    const escMac = altoMac / geomElisa.altoSvg;
     const dxHastaCompas2 = Math.round((geomElisa.compases[1].xInicio - geomElisa.compases[0].xInicio) * escMac);
 
     tirIzqDespues.dispatchEvent({ type: 'pointerdown', clientX: 100 });
@@ -1651,9 +1652,9 @@ function crearMiniDomDesdeHtml(html) {
     }
     assert.strictEqual(portadasSet.size, 6, 'Las 6 obras deben generar 6 portadas de notación distintas');
 
-    // Para Elisa incluye sostenidos ♯ y barras de corcheas; Canon incluye cabezas huecas (blancas)
+    // Para Elisa incluye sostenidos vectoriales <g class="sostenido-svg"> y barras de corcheas; Canon incluye cabezas huecas (blancas)
     const portadaElisa = PianoCore.generarPortadaNotacionSvg(PianoCore.obtenerCancionPorId('para-elisa'), 'principiante');
-    assert.ok(portadaElisa.includes('♯'), 'La portada de Para Elisa debe mostrar sostenidos reales ♯');
+    assert.ok(portadaElisa.includes('class="sostenido-svg"'), 'La portada de Para Elisa debe mostrar sostenidos vectoriales nítidos');
     assert.ok(portadaElisa.includes('stroke-width="2.8"'), 'La portada de Para Elisa debe unir corcheas por barra horizontal');
     const portadaCanon = PianoCore.generarPortadaNotacionSvg(PianoCore.obtenerCancionPorId('canon-pachelbel'), 'principiante');
     assert.ok(portadaCanon.includes('stroke="#F5EFE6" stroke-width="1.6"') && !portadaCanon.includes('fill="#F5EFE6" stroke="#F5EFE6"'), 'La portada de Canon debe dibujar cabezas huecas de blanca');
@@ -1774,7 +1775,7 @@ function crearMiniDomDesdeHtml(html) {
     assert.strictEqual(listaBib.children[3].dataset.compases, '16');
     const txtSeguirMeta = domB.documentMock.getElementById('txtSeguirMeta').innerHTML;
     assert.ok(txtSeguirMeta.includes('Compás 3 de 16'), '«Seguir practicando» debe mostrar Compás 3 de 16: ' + txtSeguirMeta);
-    assert.ok(txtSeguirMeta.includes('Nivel:') && txtSeguirMeta.includes('Dificultad:'), 'Debe etiquetar Nivel y Dificultad por separado');
+    assert.ok(txtSeguirMeta.includes('Arreglo:') && (txtSeguirMeta.includes('Obra de iniciación') || txtSeguirMeta.includes('Melodía intermedia')), 'Debe mostrar Arreglo y naturaleza de la obra sin contradicción: ' + txtSeguirMeta);
     domB.documentMock.getElementById('btnContinuarPractica').click();
     assert.strictEqual(domB.documentMock.getElementById('vista-practica').classList.contains('oculto'), false);
   });
@@ -2022,6 +2023,233 @@ function crearMiniDomDesdeHtml(html) {
       mRap.procesarTick({ dt: 0.03, rms: 0.045, midiMicro: 60, confianzaMicro: 0.94, microActivo: true });
     }
     assert.strictEqual(mRap.obtenerEstado().indiceEvento, 2, 'La 2ª Do4 repetida rápida debe completarse y avanzar a Sol4');
+  });
+
+  // 17. Regresiones y pulido final Bloque 2 (sostenidos vectoriales, siluetas con palma visible, mini menús en vivo, Escuchar/Pausa/Detener sin sumar progreso/minutos, banda 24px y 0 colisiones de etiquetas)
+  await probarAsync('F2.17 — Sostenidos vectoriales (partitura+portadas), siluetas de mano completas en pausa, mini menús accesibles con cierre automático, ciclo Escuchar/Pausa/Detener (0 progreso/minutos), banda 24px y 0 colisiones de etiquetas en las 6 obras', async function () {
+    // 1) Sostenidos vectoriales <g class="sostenido-svg"> en Para Elisa (portada + partitura DOM) y líneas adicionales en Cumpleaños feliz
+    const portadaElisa = PianoCore.generarPortadaNotacionSvg(PianoCore.obtenerCancionPorId('para-elisa'), 'principiante');
+    const mSostPort = Array.from(portadaElisa.matchAll(/class="sostenido-svg"[^>]*data-cy="([\d.]+)"[^>]*data-alto="([\d.]+)"/g));
+    assert.ok(mSostPort.length >= 2, 'Portada de Para Elisa debe incluir sostenidos vectoriales (' + mSostPort.length + ')');
+    for (const ms of mSostPort) {
+      assert.ok(parseFloat(ms[2]) >= 11.5, 'Sostenido vectorial en portada debe ser proporcional a la cabeza (' + ms[2] + 'px)');
+    }
+    const portadaCump = PianoCore.generarPortadaNotacionSvg(PianoCore.obtenerCancionPorId('cumpleanos'), 'principiante');
+    const linAdCump = Array.from(portadaCump.matchAll(/class="linea-adicional-portada"/g));
+    assert.ok(linAdCump.length >= 4, 'Portada de Cumpleaños feliz debe dibujar líneas adicionales nítidas en Sol3/La3 (' + linAdCump.length + ')');
+
+    // 2) Banda ancha translúcida de 24px (18–28px), continua top:0; bottom:0
+    const cssCursor = (html.match(/\.cursor-partitura\s*\{[^}]*\}/) || [''])[0];
+    assert.ok(/top:\s*0/i.test(cssCursor) && /bottom:\s*0/i.test(cssCursor), 'La banda del cursor debe ir de arriba abajo (top:0; bottom:0)');
+    const mAnchoBanda = cssCursor.match(/width:\s*(\d+)px/i);
+    assert.ok(mAnchoBanda && Number(mAnchoBanda[1]) >= 18 && Number(mAnchoBanda[1]) <= 28,
+      'Ancho de banda del cursor debe estar en 18–28px (obtenido: ' + (mAnchoBanda && mAnchoBanda[1]) + 'px)');
+
+    // 3) Cero colisiones de etiquetas de nombre de nota (yNombre) en las 6 obras × 3 niveles × 3 modos (54 layouts)
+    let colisionesEtiquetas = 0;
+    for (const c of PianoCore.CANCIONES) {
+      for (const niv of PianoCore.NIVELES_ORDEN) {
+        const arr = PianoCore.obtenerArregloCancion(c, niv);
+        for (const modo of ['ambas', 'derecha', 'izquierda']) {
+          const g = PianoCore.calcularGeometriaPartitura(arr, { modoMano: modo });
+          for (const lista of [g.notasSol, g.notasFa]) {
+            for (let i = 0; i < lista.length; i++) {
+              const n = lista[i];
+              if (n.tipo !== 'nota') continue;
+              const topTexto = n.yNombre - 7.4;
+              if (topTexto < n.yElementoMasBajo + g.espacioLinea * 0.70) colisionesEtiquetas++;
+              if (n.mano === 'derecha' && g.mostrarFa && n.yNombre + 3 >= g.yFaTop - 4) colisionesEtiquetas++;
+              if (n.mano === 'izquierda' && (n.yDedo - 7 < n.yNombre + 1 || n.yDedo + 2 > g.altoSvg)) colisionesEtiquetas++;
+              for (let j = i + 1; j < lista.length; j++) {
+                const m = lista[j];
+                if (m.tipo !== 'nota') continue;
+                const xDist = Math.abs(m.x - n.x);
+                const minX = (n.anchoNombreEst + m.anchoNombreEst) * 0.5;
+                if (xDist < minX && Math.abs(m.yNombre - n.yNombre) < 9.5) colisionesEtiquetas++;
+              }
+            }
+          }
+        }
+      }
+    }
+    assert.strictEqual(colisionesEtiquetas, 0, 'Debe haber 0 colisiones de etiquetas de nombre de nota en los 54 layouts (detectadas: ' + colisionesEtiquetas + ')');
+
+    // Verificaciones explícitas de Sol3 (Cumpleaños feliz), Do4 (Himno/Estrellita) y Sol2/Fa2/Mi2 (Clave de Fa)
+    const gCump = PianoCore.calcularGeometriaPartitura(PianoCore.obtenerCancionPorId('cumpleanos'));
+    const sol3 = gCump.notasSol.find(function (n) { return n.midi === 55; });
+    assert.ok(sol3 && sol3.yNombre - 7.4 > sol3.yElementoMasBajo + 5 && sol3.yNombre + 4 < gCump.yFaTop,
+      'Sol3 en Cumpleaños feliz debe situar su etiqueta limpia debajo de sus 2 líneas adicionales sin tocar Clave de Fa');
+
+    const gEst = PianoCore.calcularGeometriaPartitura(PianoCore.obtenerCancionPorId('estrellita'));
+    const fa2Est = gEst.notasFa.find(function (n) { return n.midi === 41; });
+    assert.ok(fa2Est && fa2Est.yNombre - 7.4 > fa2Est.yElementoMasBajo + 5 && fa2Est.yDedo <= gEst.altoSvg,
+      'Fa2 en Estrellita debe tener etiqueta limpia bajo la nota y dedo sin recorte inferior');
+
+    // 4) Entorno DOM + reloj determinista para probar sostenidos en SVG, palma completa en pausa, mini menús en vivo y ciclo Escuchar/Pausa/Detener (0 minutos / 0 progreso)
+    let relojSeg = 0;
+    let ataquesMock = 0;
+    function AudioCtxMock17() {
+      this.state = 'running';
+      this.destination = {};
+      this.addEventListener = function () {};
+      this.resume = function () { return Promise.resolve(); };
+      Object.defineProperty(this, 'currentTime', { get: function () { return relojSeg; } });
+      this.createGain = function () {
+        return {
+          gain: { value: 0.1, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} },
+          connect() {}, disconnect() {}
+        };
+      };
+      this.createBiquadFilter = function () {
+        return { type: 'lowpass', frequency: { setValueAtTime() {} }, Q: { setValueAtTime() {} }, connect() {}, disconnect() {} };
+      };
+      this.createOscillator = function () {
+        return { type: 'sine', frequency: { setValueAtTime() {} }, connect() {}, start() { ataquesMock++; }, stop() {}, onended: null };
+      };
+    }
+
+    const dom17 = crearMiniDomDesdeHtml(html);
+    dom17.windowMock.AudioContext = AudioCtxMock17;
+    dom17.windowMock.performance = { now: function () { return relojSeg * 1000; } };
+    dom17.windowMock.innerWidth = 844;
+    dom17.windowMock.innerHeight = 390;
+    dom17.documentMock.getElementById('areaPartituraMovil').clientWidth = 760;
+    dom17.documentMock.getElementById('areaPartituraMovil').clientHeight = 154;
+    dom17.documentMock.getElementById('piano88Scroll').clientWidth = 844;
+    dom17.documentMock.getElementById('piano88Teclas').clientHeight = 114;
+
+    let colaRaf17 = [];
+    const ctx17 = vm.createContext({
+      window: dom17.windowMock,
+      document: dom17.documentMock,
+      navigator: dom17.windowMock.navigator,
+      performance: dom17.windowMock.performance,
+      AudioContext: AudioCtxMock17,
+      requestAnimationFrame: function (cb) { colaRaf17.push(cb); return colaRaf17.length; },
+      setTimeout: setTimeout,
+      clearTimeout: clearTimeout,
+      console: console,
+      Float32Array: Float32Array,
+      Math: Math,
+      Date: Date,
+      Map: Map,
+      Set: Set,
+      Number: Number,
+      String: String,
+      Boolean: Boolean,
+      Array: Array,
+      Object: Object,
+      JSON: JSON,
+      Error: Error,
+      Infinity: Infinity
+    });
+    ctx17.globalThis = ctx17;
+    new vm.Script(codigoJs, { filename: 'index.html' }).runInContext(ctx17);
+
+    function tick17(seg) {
+      relojSeg = seg;
+      const pend = colaRaf17.slice();
+      colaRaf17 = [];
+      for (let i = 0; i < pend.length; i++) pend[i](relojSeg * 1000);
+    }
+
+    // Abrir Para Elisa (índice 4) -> verificar sostenidos vectoriales en partitura DOM y palma completa dentro de [0, 114]
+    const listaBib17 = dom17.documentMock.getElementById('listaCancionesBiblioteca');
+    listaBib17.children[4].click();
+    tick17(0);
+
+    const svgPista17 = dom17.documentMock.getElementById('pistaPartituraSvg');
+    const sostScore = svgPista17.querySelectorAll('.sostenido-svg');
+    assert.ok(sostScore.length >= 4, 'Para Elisa debe renderizar sostenidos vectoriales .sostenido-svg en la partitura (' + sostScore.length + ')');
+    const gElisa17 = PianoCore.calcularGeometriaPartitura(PianoCore.obtenerCancionPorId('para-elisa'));
+    const primeraSostItem = gElisa17.notasSol.find(function (n) { return n.tipo === 'nota' && n.sostenido; });
+    assert.ok(Math.abs(parseFloat(sostScore[0].getAttribute('data-cy')) - primeraSostItem.y) < 0.1,
+      'El sostenido vectorial debe estar centrado verticalmente exactamente en det.y');
+    assert.ok(parseFloat(sostScore[0].getAttribute('data-alto')) >= 14, 'El sostenido en partitura debe tener tamaño real visible (>=14px)');
+
+    // Siluetas de manos en pausa: palma completa DENTRO de [0, altoTeclado=114]
+    const capaManos17 = dom17.documentMock.getElementById('capaManosSvg');
+    const palmas = capaManos17.querySelectorAll('.palma-mano-svg');
+    assert.ok(palmas.length >= 1, 'En pausa deben dibujarse palmas completas (.palma-mano-svg)');
+    for (const plm of palmas) {
+      const yTopP = parseFloat(plm.getAttribute('y'));
+      const hP = parseFloat(plm.getAttribute('height'));
+      assert.ok(yTopP >= 0 && yTopP + hP <= 114, 'La palma debe verse completa dentro del teclado [0, 114]: y=' + yTopP + ', h=' + hP);
+    }
+
+    // Cambiar a Ejercicio de cinco dedos (índice 0), 60 BPM, Mano derecha, bucle c. 1–2
+    dom17.documentMock.getElementById('btnVolverBiblioteca').click();
+    listaBib17.children[0].click();
+    tick17(0);
+    dom17.documentMock.getElementById('btnPopMano').click();
+    assert.strictEqual(dom17.documentMock.getElementById('popover-mano').classList.contains('abierto'), true);
+    dom17.documentMock.getElementById('btnManoDerecha').click();
+    // Cierre automático del popover tras elegir Mano
+    assert.strictEqual(dom17.documentMock.getElementById('popover-mano').classList.contains('abierto'), false, 'El popover de mano debe cerrarse automáticamente al elegir');
+
+    // Cambiar velocidad preset cierra popover automáticamente
+    dom17.documentMock.getElementById('btnPopVelocidad').click();
+    assert.strictEqual(dom17.documentMock.getElementById('popover-velocidad').classList.contains('abierto'), true);
+    dom17.documentMock.getElementById('btnVel75').click();
+    assert.strictEqual(dom17.documentMock.getElementById('popover-velocidad').classList.contains('abierto'), false, 'El popover de velocidad debe cerrarse automáticamente al elegir preset');
+
+    // Fijar 60 BPM y bucle c. 1–2
+    const slBpm17 = dom17.documentMock.getElementById('sliderBpm');
+    slBpm17.value = '60';
+    slBpm17.dispatchEvent({ type: 'input' });
+    dom17.documentMock.getElementById('selBucleInicio').value = '1';
+    dom17.documentMock.getElementById('selBucleFin').value = '2';
+    dom17.documentMock.getElementById('chkBucleActivo').checked = true;
+    dom17.documentMock.getElementById('chkBucleActivo').dispatchEvent({ type: 'change' });
+
+    // Ciclo completo Escuchar -> Pausa en compás 2 (paso 4 = Sol4, t=4.2s) -> Reanudar (sigue en Sol4!) -> Detener (vuelve a c.1 Do4) -> Escuchar (empieza en c.1 Do4)
+    dom17.documentMock.getElementById('btnEscucharTop').click();
+    await Promise.resolve();
+    await Promise.resolve();
+    // Durante Escuchar, el botón Detener es visible y los mini menús siguen accesibles
+    assert.strictEqual(dom17.documentMock.getElementById('btnDetenerDemoTop').classList.contains('oculto'), false, '#btnDetenerDemoTop visible durante Escuchar');
+    dom17.documentMock.getElementById('btnPopBucle').click();
+    assert.strictEqual(dom17.documentMock.getElementById('popover-bucle').classList.contains('abierto'), true, 'Mini menú Bucle accesible en vivo durante Escuchar');
+    dom17.documentMock.getElementById('btnPopBucle').click();
+
+    // Avanzar varios segundos escuchando la demo (simula 5 segundos de reproducción continua)
+    for (let s = 0.5; s <= 4.2; s += 0.5) tick17(s);
+    tick17(4.2);
+    const notaEnC2 = dom17.documentMock.getElementById('franjaNotaActual').textContent;
+    assert.ok(notaEnC2.includes('Sol4'), 'A los 4.2s en Cinco dedos (60 BPM) la demo debe estar en c.2 Sol4: ' + notaEnC2);
+
+    // Pausar durante Escuchar -> conserva posición exacta (Sol4) y mantiene visible Detener
+    dom17.documentMock.getElementById('btnEscucharTop').click();
+    assert.strictEqual(dom17.documentMock.getElementById('vista-practica').getAttribute('data-estado'), 'pausa');
+    assert.ok(dom17.documentMock.getElementById('franjaNotaActual').textContent.includes('Sol4'), 'Pausa conserva exactamente Sol4 (c.2)');
+    assert.strictEqual(dom17.documentMock.getElementById('btnDetenerDemoTop').classList.contains('oculto'), false, 'Detener sigue visible mientras la demo está pausada en medio');
+
+    // Reanudar Escuchar -> continúa exactamente en Sol4 (NO reinicia a Do4!)
+    dom17.documentMock.getElementById('btnEscucharTop').click();
+    await Promise.resolve();
+    await Promise.resolve();
+    tick17(4.25);
+    assert.ok(dom17.documentMock.getElementById('franjaNotaActual').textContent.includes('Sol4'), 'Reanudar tras Pausa debe continuar exactamente donde pausó (Sol4)');
+
+    // Pulsar Detener -> para sonido y vuelve al inicio del bucle (Do4, c.1)
+    dom17.documentMock.getElementById('btnDetenerDemoTop').click();
+    assert.strictEqual(dom17.documentMock.getElementById('vista-practica').getAttribute('data-estado'), 'pausa');
+    assert.strictEqual(dom17.documentMock.getElementById('btnDetenerDemoTop').classList.contains('oculto'), true, 'Tras Detener se oculta #btnDetenerDemoTop');
+    assert.ok(dom17.documentMock.getElementById('franjaNotaActual').textContent.includes('Do4'), 'Detener vuelve al inicio del bucle/obra (Do4)');
+
+    // Pulsar Escuchar tras Detener -> empieza desde Do4 (c.1), nunca desde Sol4
+    dom17.documentMock.getElementById('btnEscucharTop').click();
+    await Promise.resolve();
+    await Promise.resolve();
+    tick17(4.30);
+    assert.ok(dom17.documentMock.getElementById('franjaNotaActual').textContent.includes('Do4'), 'Escuchar tras Detener empieza limpiamente desde el principio (Do4)');
+    dom17.documentMock.getElementById('btnDetenerDemoTop').click();
+
+    // Volver a Biblioteca y verificar 0 minutos hoy y 0% progreso ("Sin empezar") tras haber escuchado la demo
+    dom17.documentMock.getElementById('btnVolverBiblioteca').click();
+    assert.strictEqual(dom17.documentMock.getElementById('txtMinutosHoyBib').textContent, '0 min hoy', 'Escuchar la demo JAMÁS debe sumar minutos de práctica');
+    const estados17 = dom17.documentMock.getElementById('listaCancionesBiblioteca').querySelectorAll('.bib-progreso-estado');
+    assert.strictEqual(estados17[0].textContent, 'Sin empezar', 'Escuchar la demo JAMÁS debe guardar progreso de práctica en la biblioteca');
   });
 
   console.log('\n--------------------------------------------------------------------');

@@ -150,19 +150,19 @@
       min-height: 100dvh;
       background: var(--noche-bg);
       color: var(--marfil);
-      padding-top: max(12px, env(safe-area-inset-top));
-      padding-bottom: max(22px, env(safe-area-inset-bottom));
+      padding-top: max(10px, env(safe-area-inset-top));
+      padding-bottom: max(18px, env(safe-area-inset-bottom));
       padding-left: max(20px, env(safe-area-inset-left));
       padding-right: max(20px, env(safe-area-inset-right));
     }
 
     .bib-contenedor {
-      max-width: 1120px;
+      max-width: 100%;
       width: 100%;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
-      gap: 24px;
+      gap: 18px;
     }
 
     /* Barra superior fina: izquierda logo + Piano, derecha estado de micrófono clicable + minutos hoy */
@@ -551,6 +551,17 @@
       font-weight: 700;
     }
 
+    .btn-top-txt.btn-detener-demo {
+      border-color: rgba(224, 108, 108, 0.55);
+      color: #F5B5B5;
+      background: rgba(224, 108, 108, 0.14);
+    }
+
+    .btn-top-txt.btn-detener-demo:hover {
+      background: rgba(224, 108, 108, 0.24);
+      color: #FFFFFF;
+    }
+
     .btn-nivel-top {
       height: 30px;
       padding: 0 9px;
@@ -592,14 +603,11 @@
     .controles-practicando {
       display: none;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       cursor: pointer;
     }
 
-    #vista-practica[data-estado="practicando"] #controlesDerechaPausa {
-      display: none;
-    }
-
+    /* Mini menús SIEMPRE accesibles en cabecera durante Practicar y Escuchar */
     #vista-practica[data-estado="practicando"] #btnPlayPractica {
       display: none;
     }
@@ -849,32 +857,36 @@
       display: block;
     }
 
-    /* Cursor vertical con barra de aguante integrada */
+    /* Banda ancha translúcida de 24px (18–28px), continua de arriba abajo y estrictamente recortada a la tarjeta */
     .cursor-partitura {
       position: absolute;
-      top: 6px;
-      bottom: 6px;
-      left: clamp(64px, 20%, 160px);
-      width: 3px;
-      border-radius: 3px;
-      background: rgba(24, 22, 20, 0.18);
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 24px;
+      transform: translateX(-50%);
+      border-radius: 0;
+      background: rgba(24, 22, 20, 0.10);
+      border-left: 1px solid rgba(24, 22, 20, 0.15);
+      border-right: 1px solid rgba(24, 22, 20, 0.15);
       pointer-events: none;
       z-index: 15;
+      overflow: hidden;
     }
 
     .cursor-aguante-relleno {
       position: absolute;
       left: 0;
+      right: 0;
       bottom: 0;
       width: 100%;
       height: 0%;
-      border-radius: 3px;
-      background: var(--atril-tinta);
+      background: rgba(43, 168, 156, 0.24);
     }
 
     .check-acierto-cursor {
       position: absolute;
-      top: -5px;
+      top: 3px;
       left: 50%;
       transform: translate(-50%, 0) scale(0.7);
       width: 18px;
@@ -948,14 +960,14 @@
     }
 
     /* =======================================================================
-     * 3) FRANJA CENTRAL DE ATRIL (34px móvil / 42px desktop)
-     * Nota actual, dedo, compás, siguiente nota y aviso grande de desplazamiento
+     * 3) FRANJA CENTRAL DE ATRIL (40px móvil / 48px desktop)
+     * Nota actual GRANDE, dedo, compás, siguiente nota y aviso de desplazamiento
      * ======================================================================= */
     .franja-estado-teclado {
-      flex: 0 0 42px;
-      min-height: 42px;
+      flex: 0 0 48px;
+      min-height: 48px;
       margin: 4px max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
-      padding: 0 12px;
+      padding: 0 14px;
       background: var(--noche-panel);
       border: 1px solid var(--noche-borde);
       border-radius: 10px;
@@ -969,17 +981,21 @@
     .franja-lectura-principal {
       display: flex;
       align-items: baseline;
-      gap: 12px;
+      gap: 10px;
+      flex: 0 1 auto;
       min-width: 0;
       overflow: hidden;
       white-space: nowrap;
     }
 
     .franja-nota-actual {
-      font-size: 1.05rem;
-      font-weight: 700;
+      font-size: 1.32rem;
+      font-weight: 800;
       color: var(--marfil);
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
+      line-height: 1.1;
+      flex-shrink: 0;
+      white-space: nowrap;
     }
 
     .franja-nota-actual.mano-derecha {
@@ -991,15 +1007,35 @@
     }
 
     .franja-dato {
-      font-size: 0.84rem;
-      font-weight: 600;
+      font-size: 0.94rem;
+      font-weight: 700;
       color: var(--marfil);
+      flex-shrink: 0;
+      white-space: nowrap;
     }
 
     .franja-dato-sec {
-      font-size: 0.8rem;
+      font-size: 0.88rem;
       font-weight: 500;
       color: var(--marfil-sec);
+      white-space: nowrap;
+    }
+
+    #franjaCompasActual {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .franja-estado-teclado.con-aviso-desplazamiento #franjaDuracionActual,
+    .franja-estado-teclado.con-aviso-desplazamiento .franja-sep-dur {
+      display: none;
+    }
+
+    @media (max-width: 900px) {
+      .franja-estado-teclado.con-aviso-desplazamiento #franjaSiguienteNota,
+      .franja-estado-teclado.con-aviso-desplazamiento .franja-sep-sig {
+        display: none;
+      }
     }
 
     .franja-sep {
@@ -1019,7 +1055,7 @@
 
     .aviso-desplazamiento {
       display: none;
-      font-size: 0.88rem;
+      font-size: 0.96rem;
       font-weight: 700;
       color: var(--derecha);
       white-space: nowrap;
@@ -1078,7 +1114,7 @@
       margin-top: 4px;
       background: #0E0C0A;
       border-top: 1px solid var(--noche-borde);
-      padding-bottom: max(4px, env(safe-area-inset-bottom));
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -1219,7 +1255,7 @@
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      padding-bottom: 4px;
+      padding-bottom: 5px;
     }
 
     .tecla88.negra {
@@ -1253,11 +1289,12 @@
     }
 
     .tecla88-do-marca {
-      font-size: 0.58rem;
+      font-size: 0.60rem;
       font-weight: 700;
-      color: #6A6258;
+      color: #524B42;
       pointer-events: none;
       line-height: 1;
+      z-index: 2;
     }
 
     .tecla88.obj-derecha {
@@ -1461,11 +1498,50 @@
       }
     }
 
-    /* Móvil horizontal 844x390: cabecera 38px (~9.7%) + partitura 40% (~156px) + franja 34px (~8.7%) + teclado 40% (~156px) */
+    /* Móvil horizontal 844x390: cabecera 36px + partitura ~39.5% + franja 40px grande + teclado ~39% */
     @media (max-height: 440px) {
+      #vista-biblioteca {
+        padding-top: max(8px, env(safe-area-inset-top));
+        padding-bottom: max(12px, env(safe-area-inset-bottom));
+      }
+      .bib-contenedor {
+        gap: 10px;
+      }
+      .bib-cabecera {
+        padding: 0 0 8px;
+      }
+      .bib-seccion {
+        gap: 7px;
+      }
+      .bib-seccion-titulo {
+        font-size: 1.16rem;
+      }
+      .bib-seccion-subtitulo {
+        font-size: 0.78rem;
+      }
+      .tarjeta-seguir {
+        padding: 11px 14px;
+        grid-template-columns: 168px 1fr auto;
+        gap: 14px;
+        border-radius: 14px;
+      }
+      .tarjeta-seguir-titulo {
+        font-size: 1.06rem;
+      }
+      .tarjeta-seguir-meta {
+        font-size: 0.76rem;
+      }
+      .bib-lista {
+        gap: 12px;
+      }
+      .bib-tarjeta-cuerpo {
+        padding: 10px 12px 11px;
+        gap: 4px;
+      }
+
       .barra-piano-top {
-        flex-basis: 38px;
-        min-height: 38px;
+        flex-basis: 36px;
+        min-height: 36px;
         gap: 4px;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
@@ -1479,7 +1555,7 @@
         gap: 4px;
       }
       .btn-top-txt {
-        height: 28px;
+        height: 27px;
         font-size: 0.70rem;
         padding: 0 6px;
       }
@@ -1487,38 +1563,44 @@
         padding: 0 9px;
       }
       .btn-nivel-top {
-        height: 28px;
+        height: 27px;
         font-size: 0.70rem;
         padding: 0 7px;
         max-width: 245px;
       }
+      .micro-linea-texto {
+        display: none;
+      }
       .mitad-partitura {
-        flex: 0 0 40%;
+        flex: 0 0 39.5%;
         margin-top: 3px;
       }
       .franja-estado-teclado {
-        flex: 0 0 34px;
-        min-height: 34px;
+        flex: 0 0 40px;
+        min-height: 40px;
         margin-top: 3px;
-        padding: 0 10px;
+        padding: 0 12px;
       }
       .franja-nota-actual {
-        font-size: 0.96rem;
+        font-size: 1.2rem;
       }
-      .franja-dato,
+      .franja-dato {
+        font-size: 0.86rem;
+      }
       .franja-dato-sec {
-        font-size: 0.76rem;
+        font-size: 0.82rem;
       }
       .aviso-desplazamiento {
-        font-size: 0.8rem;
+        font-size: 0.90rem;
       }
       .mitad-piano {
-        flex: 1 1 40%;
+        flex: 1 1 39%;
         min-height: 112px;
         margin-top: 3px;
+        padding-bottom: max(8px, env(safe-area-inset-bottom));
       }
       .popover-blanco {
-        top: 40px;
+        top: 38px;
       }
     }
 
@@ -1635,13 +1717,16 @@
           <span id="txtMicroLineaDiscreta" class="micro-linea-texto">Teclado táctil</span>
         </div>
 
-        <!-- Botón Escuchar / Detener fuera del teclado (demo continua intacta) -->
-        <button id="btnEscucharTop" type="button" class="btn-top-txt" aria-label="Escuchar melodía">
+        <!-- Botón Escuchar / Pausa + Detener explícito fuera del teclado -->
+        <button id="btnEscucharTop" type="button" class="btn-top-txt" aria-label="Escuchar o pausar melodía">
           <span id="txtEscucharTop">Escuchar</span>
+        </button>
+        <button id="btnDetenerDemoTop" type="button" class="btn-top-txt btn-detener-demo oculto" aria-label="Detener escucha y volver al inicio">
+          <span>■ Detener</span>
         </button>
       </div>
 
-      <!-- Controles en PAUSA con texto visible -->
+      <!-- Mini menús SIEMPRE accesibles con texto visible (Practicar, Escuchar y Pausa) -->
       <div id="controlesDerechaPausa" class="top-der-iconos">
         <button id="btnPopMano" type="button" class="btn-top-txt" aria-label="Elige una mano">
           <span id="txtManoTopLabel">Ambas</span>
@@ -1829,11 +1914,11 @@
       <div class="franja-lectura-principal">
         <span id="franjaNotaActual" class="franja-nota-actual">Do4</span>
         <span id="franjaDedoActual" class="franja-dato">Dedo 1</span>
-        <span class="franja-sep" aria-hidden="true">·</span>
+        <span class="franja-sep franja-sep-dur" aria-hidden="true">·</span>
         <span id="franjaDuracionActual" class="franja-dato-sec">Negra · 0,79 s</span>
         <span class="franja-sep" aria-hidden="true">·</span>
         <span id="franjaCompasActual" class="franja-dato-sec">Compás 1 / 8</span>
-        <span class="franja-sep" aria-hidden="true">·</span>
+        <span class="franja-sep franja-sep-sig" aria-hidden="true">·</span>
         <span id="franjaSiguienteNota" class="franja-dato-sec">Siguiente: Re4</span>
       </div>
       <div class="franja-avisos-centro">
@@ -4078,8 +4163,39 @@
       const PALETA_FALLBACK_NOCTURNA = ['#1E2524', '#1D212B', '#2A201A', '#261E18', '#251B20', '#1B241F', '#211F28', '#28211C'];
 
       /**
+       * Glifo vectorial SVG de sostenido (♯): 2 barras verticales finas + 2 barras transversales gruesas inclinadas,
+       * del tamaño visual real de la cabeza de nota y centrado verticalmente exactamente en cy.
+       */
+      function crearSostenidoVectorialMarkup(cx, cy, altoCabeza, color) {
+        const hCab = Math.max(5.5, Number(altoCabeza) || 8.3);
+        const h = hCab * 1.85;
+        const w = hCab * 0.98;
+        const dxV = w * 0.24;
+        const dyH = h * 0.17;
+        const slant = hCab * 0.19;
+        const swV = Math.max(1.05, hCab * 0.155).toFixed(2);
+        const swH = Math.max(1.85, hCab * 0.285).toFixed(2);
+        const col = color || 'currentColor';
+        const x1 = (cx - w * 0.5).toFixed(2);
+        const x2 = (cx + w * 0.5).toFixed(2);
+        const vx1 = (cx - dxV).toFixed(2);
+        const vx2 = (cx + dxV).toFixed(2);
+        const vyTop = (cy - h * 0.5).toFixed(2);
+        const vyBot = (cy + h * 0.5).toFixed(2);
+        return (
+          '<g class="sostenido-svg" data-cx="' + cx.toFixed(2) + '" data-cy="' + cy.toFixed(2) + '" data-alto="' + h.toFixed(2) + '">' +
+            '<line x1="' + vx1 + '" y1="' + (cy - h * 0.44).toFixed(2) + '" x2="' + vx1 + '" y2="' + vyBot + '" stroke="' + col + '" stroke-width="' + swV + '" stroke-linecap="round"/>' +
+            '<line x1="' + vx2 + '" y1="' + vyTop + '" x2="' + vx2 + '" y2="' + (cy + h * 0.44).toFixed(2) + '" stroke="' + col + '" stroke-width="' + swV + '" stroke-linecap="round"/>' +
+            '<line x1="' + x1 + '" y1="' + (cy - dyH + slant).toFixed(2) + '" x2="' + x2 + '" y2="' + (cy - dyH - slant).toFixed(2) + '" stroke="' + col + '" stroke-width="' + swH + '" stroke-linecap="butt"/>' +
+            '<line x1="' + x1 + '" y1="' + (cy + dyH + slant).toFixed(2) + '" x2="' + x2 + '" y2="' + (cy + dyH - slant).toFixed(2) + '" stroke="' + col + '" stroke-width="' + swH + '" stroke-linecap="butt"/>' +
+          '</g>'
+        );
+      }
+
+      /**
        * Portada SVG con NOTACIÓN MUSICAL REAL generada desde los 1–2 primeros compases de la obra.
-       * Cero polilíneas, cero fotos de stock, cero degradados; recorta a 1 compás completo si 2 no caben limpios.
+       * Cero polilíneas, cero fotos de stock, cero degradados; recorta a 1 compás completo si 2 no caben limpios,
+       * cierra con barra divisoria limpia dentro del viewBox y dibuja sostenidos y líneas adicionales nítidas.
        */
       function generarPortadaNotacionSvg(obra, nivelId) {
         const arr = obtenerArregloCancion(obra, nivelId || 'principiante');
@@ -4102,18 +4218,19 @@
         const candidatosDos = evC0.concat(evC1, evC2);
         const candidatosUno = evC0.concat(evC1);
 
-        const anchoMinPorEvento = 20;
+        const anchoMinPorEvento = 22;
         const barrasEnDos = (evC0.length > 0 ? 1 : 0) + (evC2.length > 0 ? 1 : 0);
         const anchoEstDos = candidatosDos.length * anchoMinPorEvento + barrasEnDos * 14;
-        const eventosMostrar = (evC2.length > 0 && anchoEstDos <= 204) ? candidatosDos : candidatosUno;
+        const eventosMostrar = (evC2.length > 0 && anchoEstDos <= 198) ? candidatosDos : candidatosUno;
 
         const W = 240;
         const H = 104;
         const esp = 8.5;
-        const yTop = 34;
+        const yTop = 32;
         const yBot = yTop + 4 * esp;
         const xIni = 18;
         const xFin = 222;
+        const xCierre = 226;
 
         const ranuras = [];
         for (let i = 0; i < eventosMostrar.length; i++) {
@@ -4154,12 +4271,14 @@
         svg += '<rect width="' + W + '" height="' + H + '" fill="' + bg + '"/>';
         for (let l = 0; l < 5; l++) {
           const yL = (yTop + l * esp).toFixed(1);
-          svg += '<line x1="10" y1="' + yL + '" x2="' + (W - 10) + '" y2="' + yL + '" stroke="rgba(245,239,230,0.16)" stroke-width="1"/>';
+          svg += '<line x1="10" y1="' + yL + '" x2="' + xCierre + '" y2="' + yL + '" stroke="rgba(245,239,230,0.22)" stroke-width="1"/>';
         }
         for (let b = 0; b < barrasX.length; b++) {
           const bx = barrasX[b].toFixed(1);
-          svg += '<line x1="' + bx + '" y1="' + yTop + '" x2="' + bx + '" y2="' + yBot + '" stroke="rgba(245,239,230,0.34)" stroke-width="1.1"/>';
+          svg += '<line x1="' + bx + '" y1="' + yTop + '" x2="' + bx + '" y2="' + yBot + '" stroke="rgba(245,239,230,0.42)" stroke-width="1.15"/>';
         }
+        // Barra divisoria limpia cerrando el último compás completo dentro del margen derecho
+        svg += '<line x1="' + xCierre + '" y1="' + yTop + '" x2="' + xCierre + '" y2="' + yBot + '" stroke="rgba(245,239,230,0.45)" stroke-width="1.2"/>';
 
         const notasGeom = itemsDib.map(function (it) {
           const ev = it.ev;
@@ -4240,11 +4359,11 @@
           const linAd = calcularLineasAdicionales(ng.paso, 'sol');
           for (let l = 0; l < linAd.length; l++) {
             const ly = pasoAY(linAd[l]).toFixed(1);
-            svg += '<line x1="' + (ng.x - 8).toFixed(1) + '" y1="' + ly + '" x2="' + (ng.x + 8).toFixed(1) + '" y2="' + ly + '" stroke="rgba(245,239,230,0.45)" stroke-width="1.1"/>';
+            svg += '<line class="linea-adicional-portada" x1="' + (ng.x - 8.5).toFixed(1) + '" y1="' + ly + '" x2="' + (ng.x + 8.5).toFixed(1) + '" y2="' + ly + '" stroke="rgba(245,239,230,0.78)" stroke-width="1.35"/>';
           }
 
           if (ng.sostenido) {
-            svg += '<text x="' + (ng.x - 9.5).toFixed(1) + '" y="' + (ng.y + 3.8).toFixed(1) + '" text-anchor="middle" font-size="11.5" font-weight="700" fill="#F5EFE6">♯</text>';
+            svg += crearSostenidoVectorialMarkup(ng.x - 10.2, ng.y, 6.8, '#F5EFE6');
           }
 
           const rx = ng.ev.tiempos >= 4 ? '5.4' : '4.7';
@@ -4352,12 +4471,14 @@
           : (typeof opts.dedo === 'number' ? [Math.round(opts.dedo)] : []);
 
         const pasoDedo = geom.anchoBlanca;
+        // Alcances anatómicos compactos: palma y muñeca siempre visibles dentro de [0, altoTeclado]
+        // y dedos sin tapar las marcas Do1..Do8 en el borde inferior de las teclas blancas
         const alcanceYPorDedo = {
-          1: altoTeclado * 0.24,
-          2: altoTeclado * 0.38,
-          3: altoTeclado * 0.42,
-          4: altoTeclado * 0.39,
-          5: altoTeclado * 0.31
+          1: altoTeclado * 0.14,
+          2: altoTeclado * 0.24,
+          3: altoTeclado * 0.27,
+          4: altoTeclado * 0.25,
+          5: altoTeclado * 0.20
         };
 
         function offsetHorizontalDedo(d) {
@@ -4365,7 +4486,7 @@
         }
 
         function yObjetivoParaTecla(tecla) {
-          return tecla.esBlanca ? (altoTeclado * 0.72) : (altoTeclado * 0.47);
+          return tecla.esBlanca ? (altoTeclado * 0.48) : (altoTeclado * 0.30);
         }
 
         // Mapear cada dedo activo (1..5) a su tecla objetivo
@@ -4397,6 +4518,7 @@
           centroPalmaX = teclaBase.centroX - offsetHorizontalDedo(dedoAncla);
           centroPalmaY = yObjetivoParaTecla(teclaBase) + alcanceYPorDedo[dedoAncla];
         }
+        centroPalmaY = Math.min(altoTeclado * 0.78, Math.max(altoTeclado * 0.56, centroPalmaY));
 
         // Construir los 5 dedos; los activos caen EXACTAMENTE sobre su tecla y los de reposo se interpolan limpio
         const dedos = [];
@@ -4492,11 +4614,9 @@
         const mostrarFa = modoGeom !== 'derecha';
         const esUnaMano = modoGeom !== 'ambas';
 
-        const espacioLinea = Number(opts.espacioLinea) || 8.5; // 34px cada pentagrama (compacto, sin huecos muertos)
-        const ySolTop = Number(opts.ySolTop) || 34;
-        const yFaTop = Number(opts.yFaTop) || (esUnaMano ? 34 : 108);
-        const altoSvg = Number(opts.altoSvg) || (esUnaMano ? ALTO_BASE_UNA_MANO : ALTO_BASE_AMBAS);
-        const pxPorTiempo = Number(opts.pxPorTiempo) || 36;
+        const espacioLinea = Number(opts.espacioLinea) || 8.5; // 34px cada pentagrama
+        const ySolTop = Number(opts.ySolTop) || (esUnaMano ? 30 : 34);
+        let yFaTop = Number(opts.yFaTop) || (esUnaMano ? 24 : 112);
         const margenInicialX = Number(opts.margenInicialX) || 24;
 
         const tpc = tiemposPorCompasDeString(cancion.compas);
@@ -4504,6 +4624,8 @@
         const derInfo = enriquecerPistaConTiempos(cancion.pistas.derecha, 'derecha', tpc, anacrusa);
         const izqInfo = enriquecerPistaConTiempos(cancion.pistas.izquierda, 'izquierda', tpc, anacrusa);
         const totalTiempos = Math.max(derInfo.totalTiempos, izqInfo.totalTiempos);
+        // En obras cortas (<=26 tiempos) dar ligeramente más aire para evitar zonas vacías a la derecha
+        const pxPorTiempo = Number(opts.pxPorTiempo) || (totalTiempos <= 26 ? 42 : 36);
 
         const puntosSet = new Set([0, Number(totalTiempos.toFixed(4))]);
         if (anacrusa > 0) puntosSet.add(Number(anacrusa.toFixed(4)));
@@ -4834,37 +4956,137 @@
           return barras;
         }
 
-        const notasSol = mostrarSol ? mapearEventosClave(derInfo.eventos, 'sol') : [];
-        const notasFa = mostrarFa ? mapearEventosClave(izqInfo.eventos, 'fa') : [];
-        const barrasSol = mostrarSol ? calcularBarrasUnion(notasSol, 'sol') : [];
-        const barrasFa = mostrarFa ? calcularBarrasUnion(notasFa, 'fa') : [];
+        // Helper dinámico de colocación de etiquetas de nombre de nota SIN SOLAPAR JAMÁS:
+        // Debajo de max(yBottomStaff, yElementoMasBajo) con hueco constante ~0.85 * espacioLinea + escalonado automático en 2 filas
+        function calcularYElementoMasBajo(it) {
+          const yHeadBot = it.yMasBaja + espacioLinea * 0.48;
+          let yLedgerBot = -Infinity;
+          const dets = Array.isArray(it.notasDetalle) ? it.notasDetalle : [];
+          for (let d = 0; d < dets.length; d++) {
+            const las = dets[d].lineasAdicionales || [];
+            for (let l = 0; l < las.length; l++) {
+              if (las[l].y + 1.8 > yLedgerBot) yLedgerBot = las[l].y + 1.8;
+            }
+          }
+          const yStemBot = (it.tienePlica && it.direccionPlica < 0)
+            ? ((it.yFinPlica || it.yMasBaja) + (it.enBarra ? 4.5 : 2.5))
+            : -Infinity;
+          return Math.max(yHeadBot, yLedgerBot, yStemBot);
+        }
 
-        const ySolBottom = ySolTop + 4 * espacioLinea;
-        const yFaBottom = yFaTop + 4 * espacioLinea;
+        function asignarEtiquetasSinColision(lista, yStaffTop, yStaffBottom, mano) {
+          const colocadas = [];
+          const huecoBase = espacioLinea * 0.85; // ~7.2 px de aire limpio entre elemento más bajo y borde superior de la etiqueta
+          const altoTexto = 7.4;                 // altura aproximada de la fuente hasta baseline
+          const saltoFila = 10.6;                // escalonado vertical limpio cuando dos etiquetas vecinas se acercan
 
-        // Posiciones verticales compactas de nombre y digitación (garantizando 0 choques con barras y números de compás)
-        function asignarPosicionesEtiquetas(lista) {
           for (let i = 0; i < lista.length; i++) {
             const it = lista[i];
             if (it.tipo !== 'nota') continue;
-            const yExtInf = (it.tienePlica && it.direccionPlica < 0)
-              ? Math.max(it.yMasBaja, it.yFinPlica || it.yMasBaja)
-              : it.yMasBaja;
-            const limiteNombreDer = esUnaMano ? (altoSvg - 10) : (yFaTop - 13);
-            it.yNombre = it.mano === 'derecha'
-              ? Math.min(limiteNombreDer, Math.max(ySolBottom + 13, yExtInf + 11))
-              : Math.min(altoSvg - 15, Math.max(yFaBottom + 13, yExtInf + 11));
+
+            const yBajo = calcularYElementoMasBajo(it);
+            const yBase = Math.max(yStaffBottom, yBajo);
+            let yNom = yBase + huecoBase + altoTexto;
+
+            const texto = it.nombreCorto || midiANombreCorto(it.midi);
+            const numCabezas = Array.isArray(it.notasDetalle) ? it.notasDetalle.length : 1;
+            const fontSize = numCabezas >= 3 ? 8.2 : (numCabezas === 2 ? 8.8 : 9.4);
+            const anchoEst = texto.length * fontSize * 0.62 + 6;
+            const xMin = it.x - anchoEst * 0.5;
+            const xMax = it.x + anchoEst * 0.5;
+
+            // Escalonar automáticamente si choca horizontalmente con alguna etiqueta anterior en banda vertical similar
+            for (let intentos = 0; intentos < 3; intentos++) {
+              let choca = false;
+              for (let p = colocadas.length - 1; p >= 0; p--) {
+                const prev = colocadas[p];
+                if (prev.xMax < xMin) continue;
+                const solapeX = !(xMax <= prev.xMin || xMin >= prev.xMax);
+                const solapeY = Math.abs(yNom - prev.y) < 9.8;
+                if (solapeX && solapeY) {
+                  choca = true;
+                  break;
+                }
+              }
+              if (!choca) break;
+              yNom += saltoFila;
+            }
+
+            it.yElementoMasBajo = yBajo;
+            it.yNombre = Number(yNom.toFixed(2));
+            it.anchoNombreEst = Number(anchoEst.toFixed(1));
+            colocadas.push({ xMin: xMin, xMax: xMax, y: it.yNombre });
 
             const yExtSup = (it.tienePlica && it.direccionPlica > 0)
               ? Math.min(it.yMasAlta, it.yFinPlica || it.yMasAlta)
               : it.yMasAlta;
-            it.yDedo = it.mano === 'derecha'
-              ? Math.max(23, Math.min(ySolTop - 8, yExtSup - 6))
-              : Math.min(altoSvg - 3, it.yNombre + 11);
+            if (mano === 'derecha') {
+              it.yDedo = Number(Math.max(23, Math.min(yStaffTop - 8, yExtSup - 6)).toFixed(2));
+            } else {
+              it.yDedo = Number((it.yNombre + 11.2).toFixed(2));
+            }
           }
+
+          let maxY = yStaffBottom + 14;
+          for (let i = 0; i < lista.length; i++) {
+            const it = lista[i];
+            if (it.tipo === 'nota') {
+              const finEt = mano === 'izquierda'
+                ? Math.max(it.yNombre + 3, (it.yDedo || it.yNombre) + 3)
+                : (it.yNombre + 3);
+              if (finEt > maxY) maxY = finEt;
+            }
+          }
+          return maxY;
         }
-        asignarPosicionesEtiquetas(notasSol);
-        asignarPosicionesEtiquetas(notasFa);
+
+        // 1) Construir Clave de Sol y calcular su extensión vertical real (incluyendo etiquetas graves como Sol3 / Do4)
+        const notasSol = mostrarSol ? mapearEventosClave(derInfo.eventos, 'sol') : [];
+        const barrasSol = mostrarSol ? calcularBarrasUnion(notasSol, 'sol') : [];
+        const ySolBottom = ySolTop + 4 * espacioLinea;
+        const maxYSol = mostrarSol
+          ? asignarEtiquetasSinColision(notasSol, ySolTop, ySolBottom, 'derecha')
+          : 0;
+
+        // 2) Reservar espacio vertical dinámico antes de Clave de Fa para que NINGUNA etiqueta de Sol toque Fa ni sus líneas adicionales
+        if (mostrarSol && mostrarFa && !opts.yFaTop) {
+          let maxPasoFa = 26; // La3 (5ª línea de Fa)
+          for (let i = 0; i < izqInfo.eventos.length; i++) {
+            const evI = izqInfo.eventos[i];
+            if (evI.tipo !== 'nota') continue;
+            for (let j = 0; j < evI.notas.length; j++) {
+              const pI = midiAPasoDiatonico(evI.notas[j]).pasoDiatonico;
+              if (pI > maxPasoFa) maxPasoFa = pI;
+            }
+          }
+          const extSobreFa = Math.max(0, (maxPasoFa - 26) * (espacioLinea * 0.5) + 6);
+          yFaTop = Math.max(112, Math.ceil(maxYSol + 14 + extSobreFa));
+        } else if (!mostrarSol && mostrarFa && !opts.yFaTop) {
+          // Modo Solo izquierda: reservar exactamente lo que sobresalga encima de La3 (ej. Do4) + margen limpio para nº de compás
+          let maxPasoFa = 26;
+          for (let i = 0; i < izqInfo.eventos.length; i++) {
+            const evI = izqInfo.eventos[i];
+            if (evI.tipo !== 'nota') continue;
+            for (let j = 0; j < evI.notas.length; j++) {
+              const pI = midiAPasoDiatonico(evI.notas[j]).pasoDiatonico;
+              if (pI > maxPasoFa) maxPasoFa = pI;
+            }
+          }
+          const extSobreFa = Math.max(0, (maxPasoFa - 26) * (espacioLinea * 0.5) + 6);
+          yFaTop = Math.max(22, Math.ceil(16 + extSobreFa));
+        }
+
+        // 3) Construir Clave de Fa en el yFaTop reservado y calcular etiquetas + dedos sin colisión ni recorte inferior
+        const notasFa = mostrarFa ? mapearEventosClave(izqInfo.eventos, 'fa') : [];
+        const barrasFa = mostrarFa ? calcularBarrasUnion(notasFa, 'fa') : [];
+        const yFaBottom = yFaTop + 4 * espacioLinea;
+        const maxYFa = mostrarFa
+          ? asignarEtiquetasSinColision(notasFa, yFaTop, yFaBottom, 'izquierda')
+          : 0;
+
+        // 4) Altura real del viewBox ajustada al contenido (grande y compacta en 1 mano; sin recortes bajo Clave de Fa en 2 manos)
+        const maxYTotal = Math.max(maxYSol, maxYFa);
+        const altoSvg = Number(opts.altoSvg) || Math.ceil(Math.max(esUnaMano ? 86 : 192, maxYTotal + 6));
 
         // Pasos continuos con x y xFin por modo ('ambas', 'derecha', 'izquierda') para desplazamiento fluido 60 fps
         function construirPasosGeom(modo) {
@@ -7230,7 +7452,8 @@
           return finalizarTick();
         }
 
-        function irAEvento(nuevoIndice) {
+        function irAEvento(nuevoIndice, opciones) {
+          const opts = opciones || {};
           if (nuevoIndice < 0 || nuevoIndice >= pasosActivos.length) return obtenerEstado();
           completadaActual = false;
           indiceEvento = nuevoIndice;
@@ -7240,7 +7463,9 @@
             ? pasoPrev.notas[0]
             : null;
           notasActivasPasoAnterior = pasoPrev ? pasoPrev.notas.concat(pasoPrev.notasSostenidas || []) : [];
-          guardarStorage();
+          if (!opts.soloLectura) {
+            guardarStorage();
+          }
           return obtenerEstado();
         }
 
@@ -7421,6 +7646,7 @@
         obtenerAvisoDesplazamientoPaso: obtenerAvisoDesplazamientoPaso,
         generarPortadaNotacionSvg: generarPortadaNotacionSvg,
         generarPortadaMelodicaSvg: generarPortadaMelodicaSvg,
+        crearSostenidoVectorialMarkup: crearSostenidoVectorialMarkup,
         detectarSiEsSafari: detectarSiEsSafari,
         calcularGeometriaPiano88: calcularGeometriaPiano88,
         calcularPosturaMano: calcularPosturaMano,
@@ -7479,6 +7705,7 @@
       let demoCancelToken = 0;
       let demoVocesActuales = [];
       let demoEstado = null;
+      let demoPausadaEn = null; // { paso, progreso, bucleFirma, cancionId, nivel, modoMano }
       let ultimoPasoAcompanado = -1;
 
       // Multitouch en teclado de 88 teclas + Shift+clic para acordes en Mac
@@ -7557,6 +7784,7 @@
         txtMicroLineaDiscreta: document.getElementById('txtMicroLineaDiscreta'),
         btnEscucharTop: document.getElementById('btnEscucharTop'),
         txtEscucharTop: document.getElementById('txtEscucharTop'),
+        btnDetenerDemoTop: document.getElementById('btnDetenerDemoTop'),
         controlesDerechaPausa: document.getElementById('controlesDerechaPausa'),
         btnPopBucle: document.getElementById('btnPopBucle'),
         txtBucleTopLabel: document.getElementById('txtBucleTopLabel'),
@@ -8059,14 +8287,59 @@
         return performance.now() / 1000;
       }
 
-      function detenerDemoMelodia() {
+      function detenerDemoMelodia(conservarPausa) {
         detenerVocesDemo();
         demoEstado = null;
         suavizarSaltoDemo = false;
+        if (!conservarPausa) {
+          demoPausadaEn = null;
+        }
         if (!demoActiva) return;
         demoActiva = false;
         demoCancelToken++;
         actualizarWakeLock();
+      }
+
+      function pausarDemoEnSitio() {
+        const est = motor.obtenerEstado();
+        if (demoActiva && demoEstado) {
+          demoPausadaEn = {
+            paso: demoEstado.pasoActual,
+            progreso: Math.max(0, Math.min(0.999, Number(demoEstado.progresoActual) || 0)),
+            bucleFirma: demoEstado.bucleFirma,
+            cancionId: est.cancionId,
+            nivel: est.nivelActual,
+            modoMano: est.modoMano
+          };
+          motor.irAEvento(demoPausadaEn.paso, { soloLectura: true });
+        }
+        detenerDemoMelodia(true);
+        estadoUiPractica = 'pausa';
+        el.vistaPractica.setAttribute('data-estado', 'pausa');
+        soltarTodasLasNotasTactiles();
+        segundosSinActividad = 0;
+        actualizarWakeLock();
+        renderizarPractica(0.016, true);
+      }
+
+      function detenerDemoYVolverAlInicio() {
+        detenerDemoMelodia(false);
+        const est = motor.obtenerEstado();
+        const pasoInicio = (est.bucle && est.bucle.activo) ? (est.bucle.pasoInicio || 0) : 0;
+        motor.irAEvento(pasoInicio, { soloLectura: true });
+        estadoUiPractica = 'pausa';
+        modoPractica = 'espera';
+        el.vistaPractica.setAttribute('data-estado', 'pausa');
+        soltarTodasLasNotasTactiles();
+        offsetArrastreManualPartitura = 0;
+        segundosSinActividad = 0;
+        actualizarWakeLock();
+        renderizarPractica(0.016, true);
+        const ev = motor.obtenerEstado().eventoActual;
+        if (ev) {
+          const vis = ev.notas.concat(ev.notasSostenidas || []);
+          if (vis.length > 0) centrarPiano88EnNotas(vis);
+        }
       }
 
       function sonarPasoDemo(ctx, est, ev) {
@@ -8115,30 +8388,47 @@
       }
 
       async function ejecutarDemoMelodia() {
-        detenerDemoMelodia();
+        const pausaGuardada = demoPausadaEn;
+        detenerDemoMelodia(true);
         configurarAudioSessionSafari(microActivo);
         const token = ++demoCancelToken;
         const ctx = await asegurarAudioContext();
         if (token !== demoCancelToken || estadoUiPractica !== 'practicando') return;
 
-        if (motor.obtenerEstado().completada) {
-          motor.reiniciarCancion();
+        const est0 = motor.obtenerEstado();
+        if (est0.completada) {
+          motor.irAEvento(0, { soloLectura: true });
         }
 
         const est = motor.obtenerEstado();
-        const crono = construirCronogramaDemo(est.pasos, est.bpm, est.bucle, est.indiceEvento);
+        const puedeReanudar = Boolean(
+          pausaGuardada &&
+          pausaGuardada.cancionId === est.cancionId &&
+          pausaGuardada.nivel === est.nivelActual &&
+          pausaGuardada.modoMano === est.modoMano &&
+          (!est.bucle.activo || (pausaGuardada.paso >= est.bucle.pasoInicio && pausaGuardada.paso <= est.bucle.pasoFin))
+        );
+
+        // Si se reanuda desde Pausa, arranca en el punto exacto; si es nueva escucha o tras Detener, parte del inicio del bucle o c.1
+        const pasoBaseInicio = est.bucle.activo ? (est.bucle.pasoInicio || 0) : 0;
+        const crono = construirCronogramaDemo(est.pasos, est.bpm, est.bucle, pasoBaseInicio);
         if (crono.tramos.length === 0) return;
 
-        // Si el bucle está activo y el usuario está dentro del bucle, empezar desde su paso actual sin saltar
         let offsetInicioSeg = 0;
         let pasoInicial = crono.tramos[0].indicePaso;
-        if (crono.esBucle && est.indiceEvento >= crono.pasoInicio && est.indiceEvento <= crono.pasoFin) {
-          const tramoActual = crono.tramos.find(function (tr) { return tr.indicePaso === est.indiceEvento; });
-          if (tramoActual) {
-            offsetInicioSeg = tramoActual.inicioSeg;
-            pasoInicial = tramoActual.indicePaso;
+        let progresoInicial = 0;
+
+        if (puedeReanudar) {
+          const tramoPausa = crono.tramos.find(function (tr) { return tr.indicePaso === pausaGuardada.paso; });
+          if (tramoPausa) {
+            progresoInicial = Math.max(0, Math.min(0.999, Number(pausaGuardada.progreso) || 0));
+            offsetInicioSeg = tramoPausa.inicioSeg + tramoPausa.duracionSeg * progresoInicial;
+            pasoInicial = tramoPausa.indicePaso;
           }
+        } else {
+          motor.irAEvento(pasoInicial, { soloLectura: true });
         }
+        demoPausadaEn = null;
 
         const usaAudio = Boolean(ctx && typeof ctx.currentTime === 'number');
         demoActiva = true;
@@ -8152,7 +8442,7 @@
           ultimoPasoSonado: -1,
           ultimaVuelta: -1,
           pasoActual: pasoInicial,
-          progresoActual: 0,
+          progresoActual: progresoInicial,
           bpmBase: est.bpm
         };
         actualizarWakeLock();
@@ -8204,9 +8494,7 @@
         const evalDemo = evaluarEstadoDemoEnTiempo(demoEstado.cronograma, transcurrido);
 
         if (evalDemo.terminado) {
-          demoEstado.pasoActual = evalDemo.indicePaso;
-          demoEstado.progresoActual = 1;
-          pausarPractica();
+          detenerDemoYVolverAlInicio();
           return;
         }
 
@@ -8224,7 +8512,7 @@
           demoEstado.ultimaVuelta = evalDemo.vuelta;
 
           if (estActual.indiceEvento !== evalDemo.indicePaso) {
-            motor.irAEvento(evalDemo.indicePaso);
+            motor.irAEvento(evalDemo.indicePaso, { soloLectura: true });
           }
           const estSync = motor.obtenerEstado();
           const evSync = estSync.eventoActual;
@@ -8263,9 +8551,13 @@
       }
 
       function pausarPractica() {
+        if (demoActiva && estadoUiPractica === 'practicando') {
+          pausarDemoEnSitio();
+          return;
+        }
         estadoUiPractica = 'pausa';
         el.vistaPractica.setAttribute('data-estado', 'pausa');
-        detenerDemoMelodia();
+        detenerDemoMelodia(false);
         soltarTodasLasNotasTactiles();
         segundosSinActividad = 0;
         actualizarWakeLock();
@@ -8323,6 +8615,7 @@
       }
 
       function volverABiblioteca() {
+        detenerDemoMelodia(false);
         pausarPractica();
         cerrarPopovers();
         pantallaActual = 'biblioteca';
@@ -8332,9 +8625,13 @@
         actualizarWakeLock();
       }
 
+      function etiquetaComplejidadObra(dificultadObra) {
+        return dificultadObra === 'Fácil' ? 'Obra de iniciación' : 'Melodía intermedia';
+      }
+
       /* -----------------------------------------------------------------------
        * RENDERIZADO DE PANTALLA 1: BIBLIOTECA NOCTURNA (SEGUIR + TARJETAS)
-       * Portadas con notas reales, dificultad vs nivel etiquetados, 0% = Sin empezar.
+       * Portadas con notas reales, arreglo y obra sin contradicción, 0% = Sin empezar.
        * ----------------------------------------------------------------------- */
       function renderizarBiblioteca() {
         const resumen = motor.obtenerResumenCanciones();
@@ -8358,8 +8655,8 @@
               ? ('Compás ' + seguir.compasActual + ' de ' + seguir.totalCompases)
               : 'Sin empezar';
             el.txtSeguirMeta.innerHTML =
-              '<span>Nivel: <strong>' + seguir.nivel + '</strong></span>' +
-              '<span>Dificultad: <strong>' + seguir.dificultadObra + '</strong></span>' +
+              '<span>Arreglo: <strong>' + seguir.nivel + '</strong></span>' +
+              '<span>' + etiquetaComplejidadObra(seguir.dificultadObra) + '</span>' +
               '<span><strong>' + estadoAvance + '</strong></span>' +
               '<span>' + seguir.totalCompases + ' compases · ' + seguir.duracionTexto + '</span>';
           }
@@ -8408,8 +8705,8 @@
           const metaDiv = document.createElement('div');
           metaDiv.className = 'bib-cancion-meta';
           metaDiv.innerHTML =
-            '<span>Nivel: ' + item.nivel + ' · ' + item.totalCompases + ' compases · ' + item.duracionTexto + '</span>' +
-            '<span>Dificultad: ' + item.dificultadObra + '</span>';
+            '<span>Arreglo: ' + item.nivel + ' · ' + item.totalCompases + ' compases · ' + item.duracionTexto + '</span>' +
+            '<span>' + etiquetaComplejidadObra(item.dificultadObra) + '</span>';
           cuerpo.appendChild(metaDiv);
 
           const bloqueProgreso = document.createElement('div');
@@ -8687,14 +8984,14 @@
         });
       }
 
-      function dibujarManoCenitalSvg(postura, colorMano, estaPulsando) {
+      function dibujarManoCenitalSvg(postura, colorMano, estaPulsando, altoTeclado) {
         const g = crearSvgEl('g', {
           class: 'mano-guia-svg',
           'data-mano': postura.mano
         });
 
-        const rYema = Math.max(6.2, Math.min(11.5, geomPiano88.anchoBlanca * 0.42));
-        const yBaseMuneca = postura.centroPalmaY + rYema * 3.1;
+        const altoT = Math.max(90, Number(altoTeclado) || 120);
+        const rYema = Math.max(5.8, Math.min(10.8, geomPiano88.anchoBlanca * 0.42));
 
         let minDedoX = Infinity;
         let maxDedoX = -Infinity;
@@ -8702,26 +8999,51 @@
           if (postura.dedos[i].x < minDedoX) minDedoX = postura.dedos[i].x;
           if (postura.dedos[i].x > maxDedoX) maxDedoX = postura.dedos[i].x;
         }
-        const xIzq = minDedoX - rYema * 0.9;
-        const xDer = maxDedoX + rYema * 0.9;
+        const xCentro = (minDedoX + maxDedoX) * 0.5;
+        const xPalmaIzq = minDedoX - rYema * 0.85;
+        const xPalmaDer = maxDedoX + rYema * 0.85;
+        const anchoPalma = Math.max(30, xPalmaDer - xPalmaIzq);
+        const yPalmaTop = Math.max(altoT * 0.44, Math.min(altoT * 0.72, postura.centroPalmaY - rYema * 1.15));
+        const yPalmaBot = Math.min(altoT - 2, yPalmaTop + Math.max(24, altoT * 0.28));
+        const anchoMuneca = Math.max(20, anchoPalma * 0.58);
 
+        // 1) Muñeca orgánica entrando desde abajo hacia la palma
+        const muneca = crearSvgEl('path', {
+          class: 'muneca-mano-svg',
+          d: 'M ' + (xCentro - anchoMuneca * 0.52).toFixed(1) + ' ' + altoT.toFixed(1) +
+             ' L ' + (xCentro - anchoMuneca * 0.46).toFixed(1) + ' ' + (yPalmaBot - 4).toFixed(1) +
+             ' L ' + (xCentro + anchoMuneca * 0.46).toFixed(1) + ' ' + (yPalmaBot - 4).toFixed(1) +
+             ' L ' + (xCentro + anchoMuneca * 0.52).toFixed(1) + ' ' + altoT.toFixed(1) + ' Z',
+          fill: 'rgba(245, 239, 230, 0.46)',
+          stroke: 'rgba(92, 84, 76, 0.55)',
+          'stroke-width': '1.1'
+        });
+        g.appendChild(muneca);
+
+        // 2) Palma orgánica completa y visible DENTRO de [0, altoTeclado]
         const palma = crearSvgEl('rect', {
-          x: xIzq.toFixed(1),
-          y: (postura.centroPalmaY - rYema * 1.1).toFixed(1),
-          width: Math.max(24, xDer - xIzq).toFixed(1),
-          height: (yBaseMuneca - (postura.centroPalmaY - rYema * 1.1)).toFixed(1),
-          rx: (rYema * 1.7).toFixed(1),
-          fill: 'rgba(255, 255, 255, 0.52)',
-          stroke: 'rgba(130, 138, 152, 0.55)',
-          'stroke-width': '1.2'
+          class: 'palma-mano-svg',
+          'data-palm-top': yPalmaTop.toFixed(1),
+          'data-palm-y': postura.centroPalmaY.toFixed(1),
+          x: xPalmaIzq.toFixed(1),
+          y: yPalmaTop.toFixed(1),
+          width: anchoPalma.toFixed(1),
+          height: Math.max(18, yPalmaBot - yPalmaTop).toFixed(1),
+          rx: Math.min(18, anchoPalma * 0.32).toFixed(1),
+          fill: 'rgba(245, 239, 230, 0.62)',
+          stroke: colorMano,
+          'stroke-opacity': '0.68',
+          'stroke-width': '1.4'
         });
         g.appendChild(palma);
 
+        // 3) Los 5 dedos conectados de forma continua a la palma (pulgar ligeramente abierto + 4 dedos)
         for (let i = 0; i < postura.dedos.length; i++) {
           const infoDedo = postura.dedos[i];
           const activo = infoDedo.activo;
           const yFlex = activo && estaPulsando ? (infoDedo.y + 2) : infoDedo.y;
-          const altoDedo = Math.max(rYema * 2.1, postura.centroPalmaY + rYema * 0.4 - yFlex);
+          const yBaseDedo = Math.min(yPalmaBot - 4, yPalmaTop + rYema * 1.45);
+          const altoDedo = Math.max(rYema * 2.0, yBaseDedo - (yFlex - rYema * 0.85));
 
           const cuerpoDedo = crearSvgEl('rect', {
             x: (infoDedo.x - rYema * 0.86).toFixed(1),
@@ -8729,9 +9051,9 @@
             width: (rYema * 1.72).toFixed(1),
             height: altoDedo.toFixed(1),
             rx: (rYema * 0.86).toFixed(1),
-            fill: activo ? colorMano : 'rgba(255, 255, 255, 0.72)',
-            'fill-opacity': activo ? (estaPulsando ? '0.96' : '0.86') : '0.68',
-            stroke: activo ? '#FFFFFF' : 'rgba(120, 128, 142, 0.65)',
+            fill: activo ? colorMano : 'rgba(245, 239, 230, 0.84)',
+            'fill-opacity': activo ? (estaPulsando ? '0.98' : '0.92') : '0.84',
+            stroke: activo ? '#FAF6EE' : 'rgba(92, 84, 76, 0.62)',
             'stroke-width': activo ? '1.6' : '1.1'
           });
           g.appendChild(cuerpoDedo);
@@ -8744,7 +9066,7 @@
               fill: 'none',
               stroke: colorMano,
               'stroke-width': '2',
-              'stroke-opacity': '0.75'
+              'stroke-opacity': '0.78'
             });
             g.appendChild(halo);
           }
@@ -8754,8 +9076,8 @@
             y: (yFlex + rYema * 0.36).toFixed(1),
             'text-anchor': 'middle',
             'font-size': Math.max(8.5, Math.min(11.5, rYema * 1.05)).toFixed(1),
-            'font-weight': '700',
-            fill: activo ? '#12100E' : '#262B34'
+            'font-weight': '800',
+            fill: activo ? '#12100E' : '#2A2521'
           });
           txtNum.textContent = String(infoDedo.dedo);
           g.appendChild(txtNum);
@@ -8833,13 +9155,23 @@
 
         if (el.avisoDesplazamientoMano) {
           if (avisoDesp) {
-            el.avisoDesplazamientoMano.textContent = avisoDesp.mensaje;
+            const esCompacto = (window.innerWidth || 1024) <= 900;
+            const destCorto = (avisoDesp.rangoNuevo && avisoDesp.rangoNuevo.length === 2)
+              ? (midiANombre(avisoDesp.rangoNuevo[0]) + '–' + midiANombre(avisoDesp.rangoNuevo[1]))
+              : (avisoDesp.notaDestinoNombre || '');
+            const prefMano = avisoDesp.mano === 'izquierda' ? 'izq.' : 'der.';
+            el.avisoDesplazamientoMano.textContent = (esCompacto && destCorto)
+              ? ((avisoDesp.esAnticipado ? 'Próximo: ' : 'Mueve ') + prefMano + ' → ' + destCorto)
+              : avisoDesp.mensaje;
             el.avisoDesplazamientoMano.classList.add('visible');
             el.avisoDesplazamientoMano.classList.toggle('mano-izquierda', avisoDesp.mano === 'izquierda');
           } else {
             el.avisoDesplazamientoMano.textContent = '';
             el.avisoDesplazamientoMano.classList.remove('visible', 'mano-izquierda');
           }
+        }
+        if (el.franjaEstadoTeclado) {
+          el.franjaEstadoTeclado.classList.toggle('con-aviso-desplazamiento', Boolean(avisoDesp));
         }
 
         el.carrilNombresTeclas.innerHTML = '';
@@ -8917,7 +9249,8 @@
               const pill = document.createElement('span');
               pill.className = 'pastilla-dedo ' + infoD.mano;
               pill.style.left = tInfo.centroX.toFixed(1) + 'px';
-              pill.style.top = (tInfo.esBlanca ? (altoTeclado * 0.72) : (altoTeclado * 0.44)).toFixed(1) + 'px';
+              // Por encima de las etiquetas Do1..Do8 en la base de las teclas blancas para no taparlas nunca
+              pill.style.top = (tInfo.esBlanca ? (altoTeclado * 0.56) : (altoTeclado * 0.35)).toFixed(1) + 'px';
               pill.textContent = String(infoD.dedo);
               el.capaPastillasDedos.appendChild(pill);
             });
@@ -8950,7 +9283,7 @@
             altoTeclado: altoTeclado
           });
           const pulsandoIzq = Boolean(detIzq && (est.ataqueConfirmado || demoActiva || midisIzq.every(function (m) { return tactiles.includes(m); })));
-          el.capaManosSvg.appendChild(dibujarManoCenitalSvg(postIzq, '#DF7B2A', pulsandoIzq));
+          el.capaManosSvg.appendChild(dibujarManoCenitalSvg(postIzq, '#DF7B2A', pulsandoIzq, altoTeclado));
         }
 
         if (verDerecha) {
@@ -8974,7 +9307,7 @@
             altoTeclado: altoTeclado
           });
           const pulsandoDer = Boolean(detDer && (est.ataqueConfirmado || demoActiva || midisDer.every(function (m) { return tactiles.includes(m); })));
-          el.capaManosSvg.appendChild(dibujarManoCenitalSvg(postDer, '#2BA89C', pulsandoDer));
+          el.capaManosSvg.appendChild(dibujarManoCenitalSvg(postDer, '#2BA89C', pulsandoDer, altoTeclado));
         }
       }
 
@@ -9002,8 +9335,8 @@
               y1: ySol + i * esp,
               x2: 78,
               y2: ySol + i * esp,
-              stroke: '#9DA4B2',
-              'stroke-width': '1',
+              stroke: '#8A92A2',
+              'stroke-width': '1.05',
               'data-pentagrama': 'sol'
             }));
           }
@@ -9013,8 +9346,8 @@
               y1: yFa + i * esp,
               x2: 78,
               y2: yFa + i * esp,
-              stroke: '#9DA4B2',
-              'stroke-width': '1',
+              stroke: '#8A92A2',
+              'stroke-width': '1.05',
               'data-pentagrama': 'fa'
             }));
           }
@@ -9229,27 +9562,68 @@
               y1: ly,
               x2: cx + 11,
               y2: ly,
-              stroke: '#4C5361',
-              'stroke-width': '1.35'
+              stroke: '#3E4552',
+              'stroke-width': '1.45'
             }));
           }
         }
 
-        // Sostenidos ♯ apilados limpiamente sin solaparse
+        // Sostenidos vectoriales SVG nítidos del tamaño real de la cabeza, centrados exactamente en det.y
         let cuentaSost = 0;
         for (let d = 0; d < detalles.length; d++) {
           const det = detalles[d];
           if (det.sostenido) {
-            const sTxt = crearSvgEl('text', {
-              x: x - 12.5 - cuentaSost * 7.5,
-              y: det.y + 4.5,
-              'text-anchor': 'middle',
-              'font-size': '13.5',
-              'font-weight': '700',
-              fill: 'currentColor'
+            const cxS = x - 13.5 - cuentaSost * 9.0;
+            const cyS = det.y;
+            const hCab = 8.3;
+            const hS = hCab * 1.85;
+            const wS = hCab * 0.98;
+            const dxV = wS * 0.24;
+            const dyH = hS * 0.17;
+            const slant = hCab * 0.19;
+            const gSost = crearSvgEl('g', {
+              class: 'sostenido-svg',
+              'data-cx': cxS.toFixed(2),
+              'data-cy': cyS.toFixed(2),
+              'data-alto': hS.toFixed(2)
             });
-            sTxt.textContent = '♯';
-            grupo.appendChild(sTxt);
+            gSost.appendChild(crearSvgEl('line', {
+              x1: (cxS - dxV).toFixed(2),
+              y1: (cyS - hS * 0.44).toFixed(2),
+              x2: (cxS - dxV).toFixed(2),
+              y2: (cyS + hS * 0.5).toFixed(2),
+              stroke: 'currentColor',
+              'stroke-width': '1.3',
+              'stroke-linecap': 'round'
+            }));
+            gSost.appendChild(crearSvgEl('line', {
+              x1: (cxS + dxV).toFixed(2),
+              y1: (cyS - hS * 0.5).toFixed(2),
+              x2: (cxS + dxV).toFixed(2),
+              y2: (cyS + hS * 0.44).toFixed(2),
+              stroke: 'currentColor',
+              'stroke-width': '1.3',
+              'stroke-linecap': 'round'
+            }));
+            gSost.appendChild(crearSvgEl('line', {
+              x1: (cxS - wS * 0.5).toFixed(2),
+              y1: (cyS - dyH + slant).toFixed(2),
+              x2: (cxS + wS * 0.5).toFixed(2),
+              y2: (cyS - dyH - slant).toFixed(2),
+              stroke: 'currentColor',
+              'stroke-width': '2.35',
+              'stroke-linecap': 'butt'
+            }));
+            gSost.appendChild(crearSvgEl('line', {
+              x1: (cxS - wS * 0.5).toFixed(2),
+              y1: (cyS + dyH + slant).toFixed(2),
+              x2: (cxS + wS * 0.5).toFixed(2),
+              y2: (cyS + dyH - slant).toFixed(2),
+              stroke: 'currentColor',
+              'stroke-width': '2.35',
+              'stroke-linecap': 'butt'
+            }));
+            grupo.appendChild(gSost);
             cuentaSost++;
           }
         }
@@ -9371,8 +9745,9 @@
         const altoCont = (el.areaPartituraMovil && el.areaPartituraMovil.clientHeight)
           ? el.areaPartituraMovil.clientHeight
           : 170;
-        const altoDisponible = Math.min(310, Math.max(96, Math.floor(altoCont - 6)));
-        const maxEscala = baseAlto < 150 ? 1.55 : 1.60;
+        // Llenar generosamente la altura real de la tarjeta (especialmente en una sola mano, sin 60% vacío)
+        const altoDisponible = Math.min(340, Math.max(112, Math.floor(altoCont - 6)));
+        const maxEscala = baseAlto < 140 ? 2.15 : 1.70;
         escalaPartitura = Math.min(maxEscala, altoDisponible / baseAlto);
         const altoRender = Math.round(baseAlto * escalaPartitura);
 
@@ -9572,8 +9947,8 @@
               y1: yS,
               x2: xFinPentagrama,
               y2: yS,
-              stroke: '#9DA4B2',
-              'stroke-width': '1',
+              stroke: '#8A92A2',
+              'stroke-width': '1.05',
               'data-pentagrama': 'sol'
             }));
           }
@@ -9584,8 +9959,8 @@
               y1: yF,
               x2: xFinPentagrama,
               y2: yF,
-              stroke: '#9DA4B2',
-              'stroke-width': '1',
+              stroke: '#8A92A2',
+              'stroke-width': '1.05',
               'data-pentagrama': 'fa'
             }));
           }
@@ -9810,6 +10185,7 @@
             });
             sincronizarSelectoresBucleUi();
             actualizarCajaBucleSvg();
+            cerrarPopovers();
             renderizarPractica();
           });
           el.contenedorSeccionesBucle.appendChild(btnSec);
@@ -9842,15 +10218,15 @@
           const br = regB.barra;
           const manoActivaB = (est.modoMano === 'ambas' || est.modoMano === br.mano);
           if (!manoActivaB) {
-            regB.nodo.style.color = '#C0C5CE';
-          } else if (br.tiempoFin <= tActual + 1e-3 || est.completada) {
             regB.nodo.style.color = '#9AA1AE';
+          } else if (br.tiempoFin <= tActual + 1e-3 || est.completada) {
+            regB.nodo.style.color = '#5E6573';
           } else {
             regB.nodo.style.color = '#181614';
           }
         }
 
-        // Colorear notas activas, pasadas y futuras + visibilidad de digitación y nombres en partitura
+        // Colorear notas activas, pasadas y futuras (manteniendo alto contraste en pasadas y sostenidos)
         for (let i = 0; i < nodosNotasPartitura.length; i++) {
           const reg = nodosNotasPartitura[i];
           const it = reg.item;
@@ -9865,7 +10241,7 @@
           }
 
           if (!manoActivaEnModo) {
-            reg.nodo.style.color = '#C0C5CE';
+            reg.nodo.style.color = '#9AA1AE';
             continue;
           }
 
@@ -9876,7 +10252,7 @@
           if (coincideConPaso && it.tipo === 'nota') {
             reg.nodo.style.color = it.mano === 'derecha' ? '#2BA89C' : '#DF7B2A';
           } else if (it.tiempoFin <= tActual + 1e-3 || est.completada) {
-            reg.nodo.style.color = '#9AA1AE';
+            reg.nodo.style.color = '#5E6573';
           } else {
             reg.nodo.style.color = '#181614';
           }
@@ -9940,7 +10316,7 @@
 
           if (ev.tipo === 'nota') {
             if (ev.notas.length === 1) {
-              nombreEv = midiAEtiqueta(ev.notas[0]);
+              nombreEv = (window.innerWidth || 1024) <= 900 ? midiANombre(ev.notas[0]) : midiAEtiqueta(ev.notas[0]);
             } else {
               nombreEv = ev.notas.map(midiANombre).join(' + ');
             }
@@ -10030,8 +10406,12 @@
         el.btnPopAjustes.classList.toggle('activo', microActivo);
         if (el.txtEscucharTop && el.btnEscucharTop) {
           const escuchandoAhora = Boolean(demoActiva && estadoUiPractica === 'practicando');
-          el.txtEscucharTop.textContent = escuchandoAhora ? 'Detener' : 'Escuchar';
+          el.txtEscucharTop.textContent = escuchandoAhora ? '❚❚ Pausar' : 'Escuchar';
           el.btnEscucharTop.classList.toggle('escuchar-activo', escuchandoAhora);
+        }
+        if (el.btnDetenerDemoTop) {
+          const mostrarDetener = Boolean(demoActiva || demoPausadaEn !== null);
+          el.btnDetenerDemoTop.classList.toggle('oculto', !mostrarDetener);
         }
         if (el.btnAlternarZoomTeclado) {
           el.btnAlternarZoomTeclado.textContent = forzar88Teclas ? '88 teclas' : 'Zoom zona';
@@ -10289,7 +10669,8 @@
         }
 
         if (pantallaActual === 'practica') {
-          if (estadoUiPractica === 'practicando' && !estadoCal.abierta) {
+          // Escuchar la demo NUNCA suma minutos de práctica ni progreso
+          if (estadoUiPractica === 'practicando' && !estadoCal.abierta && !demoActiva && modoPractica !== 'escuchar') {
             motor.registrarTiempoPractica(dt);
           }
           if (demoActiva && estadoUiPractica === 'practicando') {
@@ -10439,6 +10820,7 @@
         el.btnNivelExperto.addEventListener('click', function () { elegirNivelUi('experto'); });
 
         el.btnPlayPractica.addEventListener('click', function () {
+          demoPausadaEn = null;
           modoPractica = 'espera';
           iniciarPractica();
         });
@@ -10446,13 +10828,17 @@
         if (el.btnEscucharTop) {
           el.btnEscucharTop.addEventListener('click', function () {
             if (demoActiva && estadoUiPractica === 'practicando') {
-              pausarPractica();
-              modoPractica = 'espera';
-              renderizarPractica();
+              pausarDemoEnSitio();
               return;
             }
             modoPractica = 'escuchar';
             iniciarPractica();
+          });
+        }
+
+        if (el.btnDetenerDemoTop) {
+          el.btnDetenerDemoTop.addEventListener('click', function () {
+            detenerDemoYVolverAlInicio();
           });
         }
 
@@ -10510,7 +10896,7 @@
           if (popoverAbierto) cerrarPopovers();
         });
 
-        // Popover 1: Bucle
+        // Popover 1: Bucle (cierre automático al activar/desactivar)
         el.chkBucleActivo.addEventListener('change', function () {
           motor.configurarBucle({
             activo: el.chkBucleActivo.checked,
@@ -10520,6 +10906,7 @@
           });
           sincronizarSelectoresBucleUi();
           actualizarCajaBucleSvg();
+          cerrarPopovers();
           renderizarPractica();
         });
 
@@ -10541,21 +10928,24 @@
           renderizarPractica();
         });
 
-        // Popover 2: Modo y Velocidad
+        // Popover 2: Modo y Velocidad (cierre automático al elegir preset o modo)
         el.btnModoEspera.addEventListener('click', function () {
           modoPractica = 'espera';
-          detenerDemoMelodia();
+          detenerDemoMelodia(false);
+          cerrarPopovers();
           renderizarPractica();
         });
 
         el.btnModoEscuchar.addEventListener('click', function () {
           modoPractica = 'escuchar';
+          cerrarPopovers();
           renderizarPractica();
         });
 
         function fijarPorcentajeVelocidad(pct) {
           const rec = motor.obtenerEstado().cancion.bpmRecomendado;
           motor.cambiarBpm(Math.round((rec * pct) / 100));
+          cerrarPopovers();
           renderizarPractica();
         }
         el.btnVel50.addEventListener('click', function () { fijarPorcentajeVelocidad(50); });
@@ -10575,17 +10965,22 @@
           renderizarPractica();
         });
 
-        // Popover 3: Elegir Mano (colapsa/expande pentagramas inmediatamente)
+        // Popover 3: Elegir Mano (en vivo incluso durante Practicar o Escuchar + cierre automático)
         function elegirManoUi(m) {
-          detenerDemoMelodia();
+          const estabaEscuchando = Boolean(demoActiva && estadoUiPractica === 'practicando');
+          detenerDemoMelodia(false);
           soltarTodasLasNotasTactiles();
           motor.cambiarModoMano(m);
+          cerrarPopovers();
           reconstruirPiano88();
           reconstruirPartituraCancion();
           poblarControlesBucleCancion();
           renderizarPractica();
           const ev = motor.obtenerEstado().eventoActual;
           if (ev && ev.notas.length > 0) centrarPiano88EnNotas(ev.notas);
+          if (estabaEscuchando) {
+            ejecutarDemoMelodia();
+          }
         }
         el.btnManoDerecha.addEventListener('click', function () { elegirManoUi('derecha'); });
         el.btnManoIzquierda.addEventListener('click', function () { elegirManoUi('izquierda'); });

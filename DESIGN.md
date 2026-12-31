@@ -117,16 +117,17 @@ Principios rectores:
 
 ### Pantalla 2 — Práctica (`#vista-practica`, `100dvh`)
 Proporciones verticales exactas diseñadas para `844×390` y escritorio:
-1. **Cabecera oscura fina (`38 px` en móvil horizontal / `44 px` en escritorio ≈ `9.7 %`):** controles en una sola fila con texto visible, todos fuera del teclado (`overflow-x: auto` de respaldo).
-2. **Tarjeta de partitura (`flex: 0 0 40%` ≈ `156 px` en `390 px`):**
-   - `5–6` compases visibles simultáneamente en `844 px` con espaciado compacto.
-   - Sin pastilla flotante en la esquina superior derecha.
-   - **Colapso del pentagrama inactivo:** en `Solo derecha` solo se renderiza Clave de Sol; en `Solo izquierda` solo Clave de Fa.
-   - Margen final acotado para evitar grandes zonas en blanco al concluir la obra.
-3. **Franja central de atril (`34 px` móvil / `42 px` escritorio ≈ `8.7 %`):** muestra nota actual (con color de su mano), dedo (`Dedo 3`), figura/segundos, compás (`Compás 1 / 8`), siguiente nota (`Siguiente: Mi4`) y aviso de desplazamiento de mano en grande.
-4. **Teclado-mapa de 88 teclas (`flex: 1 1 40%` ≈ `156 px` en `390 px`):**
-   - Carril superior dedicado con espacio suficiente para que etiquetas (`Do4`, etc.) y el corchete `Zona de esta obra` jamás se recorten.
-   - Por defecto 88 teclas completas con octavas no usadas atenuadas; modo Zoom opcional a 2–3 octavas con minimapa de 88 teclas.
+1. **Cabecera oscura fina (`36 px` en móvil horizontal / `44 px` en escritorio):** controles en una sola fila con texto visible (`← Inicio`, `c. 1`, título + nivel, `▶ Practicar` / `❚❚ Pausa`, `Escuchar` / `❚❚ Pausar`, `■ Detener`, `Ambas/Derecha/Izquierda`, `Bucle`, `BPM`, `Micro`, `Ajustes`), todos fuera del teclado y **siempre accesibles durante Practicar y Escuchar** (con cierre automático de popovers al elegir opción).
+2. **Tarjeta de partitura (`flex: 0 0 39.5–40%` ≈ `154 px` en `390 px`):**
+   - `5–6` compases visibles simultáneamente en `844 px` con espaciado compacto y clamping estricto (0 huecos al inicio ni al final).
+   - Banda vertical ancha translúcida de `24 px` continua de arriba abajo, recortada a la tarjeta, con relleno de aguante integrado.
+   - Sostenidos (`♯`) vectoriales nítidos y nombres de nota posicionados dinámicamente debajo del elemento más bajo con escalonado automático (0 colisiones).
+   - **Colapso del pentagrama inactivo:** en `Solo derecha` solo se renderiza Clave de Sol llenando toda la altura; en `Solo izquierda` solo Clave de Fa.
+3. **Franja central de atril (`40 px` móvil / `48 px` escritorio):** nota actual grande (`1.2–1.32 rem` bold con color de su mano), dedo (`Dedo 3`), figura/segundos, compás (`Compás 1 / 8`), siguiente nota (`Siguiente: Mi4`) y aviso de desplazamiento de mano en grande.
+4. **Teclado-mapa de 88 teclas (`flex: 1 1 39–40%` ≈ `150–156 px` en `390 px`):**
+   - Carril superior dedicado (`33 px`) para que etiquetas (`Do4`, etc.) y el corchete `Zona de esta obra` jamás se recorten, y etiquetas `Do1..Do8` siempre visibles sin ser tapadas por pastillas ni siluetas.
+   - Por defecto 88 teclas completas con octavas no usadas atenuadas; modo Zoom opcional a 2–3 octavas con minimapa de 88 teclas y centrado inmediato.
+   - Siluetas completas de manos (palma orgánica + muñeca + 5 dedos dentro del teclado) solo en pausa; pastillas de dedo grandes (`#12100E`) durante la práctica.
    - Padding inferior respetando `env(safe-area-inset-bottom)`.
 
 ---
@@ -164,7 +165,7 @@ Proporciones verticales exactas diseñadas para `844×390` y escritorio:
 
 - Español claro, calmado y directo pensado para principiantes adultos y jóvenes.
 - **Agnóstico del navegador:** el texto de permisos, HTTPS y modo compatible de micrófono dice «tu navegador» salvo cuando se detecta explícitamente Safari real.
-- Separación explícita entre **Nivel** (`Principiante`, `Intermedio`, `Experto` — arreglo elegido por el usuario, siempre `Principiante` por defecto) y **Dificultad** (`Fácil`, `Media` — complejidad musical intrínseca de la obra).
+- Separación clara y sin contradicción entre **Arreglo** (`Arreglo: Principiante` / `Intermedio` / `Experto`, siempre `Principiante` por defecto) y naturaleza base de la obra (`Obra de iniciación` / `Melodía intermedia`).
 - Cuando una obra no se ha iniciado (`0 %`), el estado se muestra como **«Sin empezar»** sin barra pre-rellenada.
 
 ---

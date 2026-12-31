@@ -81,8 +81,15 @@ Construir una webapp personal, 100 % gratuita, privada y en español (notas `Do,
   3. *Hueco blanco en c.1 y 70 % vacío en c.8 (Ronda 1):* Añadido clamping `[minDesp, 0]` y cursor dinámico sincronizado `xContinuoSvg * esc + xPartituraVisual`.
   4. *Modo Zoom + minimapa desfasado en `Do4` (Ronda 1):* Centrado síncrono con `geomPiano88.anchoTotal` y actualización inmediata del minimapa → **5/5 verificado visualmente en Chrome**.
 
+- **Plan de 5 Bloques — Bloque 2, corrección de 14 regresiones y ajustes (Checker 4/5 + pulido final en franja central, `20/20` en `verificar_fase2.js`):**
+  1. *Sostenidos vectoriales (`<g class="sostenido-svg">`):* nítidos del tamaño de la cabeza y alineados en *Para Elisa* (partitura + portada), también en compases pasados y dentro del bucle.
+  2. *Siluetas completas de mano en pausa:* restauradas con palma + muñeca + 5 dedos dentro del teclado (ambas manos y una mano); solo pastillas AA+ al practicar sin tapar `Do1..Do8`.
+  3. *Mini menús siempre accesibles:* visibles y operativos al toque durante `Practicar` y `Escuchar` (cambio de mano sin pausar) con cierre automático del popover al elegir opción.
+  4. *`Escuchar` / `Pausa` / `Detener` predecible y sin falsos minutos:* `Pausa` conserva posición exacta (también en bucle), `Detener` vuelve al inicio del bucle/obra, y la demo nunca suma `minutosHoy` ni progreso.
+  5. *Banda ancha translúcida (`24 px`), llenado de partitura a una mano, franja central grande (`43 px`) y etiquetas dinámicas sin colisión:* 0 colisiones de nombres de nota en los 54 layouts (incluidos `Sol3` en *Cumpleaños feliz*, `Do4`, `Sol2`, `Fa2`), menú a ancho completo y copia `Arreglo` sin contradicción.
+
 ## 6. Estado actual y qué fase toca
 - **Fase 1:** Completa (`18/18` tests, 0 regresiones).
 - **Bloque 1 (Corrección musical y validador):** Aprobado sin regresiones (**5/5**, `6/6` obras / `18/18` arreglos, `9/9` doradas negativas).
-- **Bloque 2 rehecho (`DESIGN.md`, portadas de notación real, proporciones `39,5 % / 39,0 %`, colapso de pentagrama inactivo):** Aprobado por el Checker en Chrome real `844×390` (**5/5**, `19/19` en `verificar_fase2.js`, demo continua intacta) y subido a GitHub → Netlify.
-- **Siguiente paso:** Esperar la aprobación del usuario sobre este rediseño del Bloque 2 (y las capturas `844×390`) antes de iniciar el **Bloque 3**.
+- **Bloque 2 (corregidas las 14 regresiones y ajustes):** Aprobado por el Checker en Chrome real `844×390` (`20/20` en `verificar_fase2.js`, partitura `39,0 %`, teclado `38,5 %`, franja `11,0 %`, 0 colisiones en 54 layouts) y subido a GitHub → Netlify.
+- **Siguiente paso:** Esperar la aprobación final del usuario sobre estas capturas y su prueba en el móvil antes de iniciar el **Bloque 3**.
