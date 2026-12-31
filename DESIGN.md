@@ -127,8 +127,8 @@ Proporciones verticales exactas diseñadas para `844×390` y escritorio:
 4. **Teclado-mapa de 88 teclas (`flex: 1 1 39–40%` ≈ `150–156 px` en `390 px`):**
    - Carril superior dedicado (`33 px`) para que etiquetas (`Do4`, etc.) y el corchete `Zona de esta obra` jamás se recorten, y etiquetas `Do1..Do8` siempre visibles sin ser tapadas por pastillas ni siluetas.
    - Por defecto 88 teclas completas con octavas no usadas atenuadas; modo Zoom opcional a 2–3 octavas con minimapa de 88 teclas y centrado inmediato.
-   - Siluetas completas de manos (palma orgánica + muñeca + 5 dedos dentro del teclado) solo en pausa; pastillas de dedo grandes (`#12100E`) durante la práctica.
-   - Padding inferior respetando `env(safe-area-inset-bottom)`.
+   - Siluetas completas de manos (palma orgánica + muñeca + 5 dedos dentro del teclado) **siempre visibles** en pausa, `Escuchar` y `Practicar` (`opacity: 0.78` al practicar para destacar las pastillas de dedo `#12100E`), respetando el ajuste «Mostrar manos y digitación».
+   - Padding inferior de protección (`max(22px, env(safe-area-inset-bottom))`).
 
 ---
 
@@ -178,7 +178,7 @@ Proporciones verticales exactas diseñadas para `844×390` y escritorio:
 4. **Tarjetas de biblioteca:** 100 % clicables, sin selector de nivel embebido ni pastillas decorativas, con portada de notación real, título completo, compositor, nivel, compases, duración, dificultad y progreso real.
 5. **Partitura adaptable:** Grand Staff compacto en `Ambas`, pentagrama único colapsado en `Derecha` (solo Sol) o `Izquierda` (solo Fa).
 6. **Franja central de atril:** lectura instantánea de nota actual, dedo, duración, compás, siguiente nota y aviso anticipado de desplazamiento de mano.
-7. **Teclado de 88 teclas + Zoom/Minimapa:** octavas no usadas atenuadas, corchete `Zona de esta obra`, siluetas de manos **solo en pausa** y pastillas grandes de dedo `1–5` durante la práctica.
+7. **Teclado de 88 teclas + Zoom/Minimapa:** octavas no usadas atenuadas, corchete `Zona de esta obra`, siluetas completas de manos y pastillas grandes de dedo `1–5` siempre visibles en pausa, `Escuchar` y `Practicar`.
 8. **Panel unificado de Micrófono y Calibración:** accesible desde el indicador de micrófono en cabecera; exige micrófono activo antes de lanzar la calibración de 3 pasos.
 9. **Accesibilidad y sistema:** `focus-visible` de alto contraste, `aria-label` descriptivos en controles, `role="status"` / `aria-live="polite"` en avisos y Wake Lock durante la práctica.
 
@@ -191,7 +191,7 @@ Proporciones verticales exactas diseñadas para `844×390` y escritorio:
 - **SÍ** reserva `#2BA89C` exclusivamente para mano derecha y `#DF7B2A` exclusivamente para mano izquierda.
 - **SÍ** genera cada portada de biblioteca desde las notas musicales reales de la obra (1–2 compases completos sin cortar notas).
 - **SÍ** colapsa el pentagrama inactivo cuando el usuario practica solo mano derecha o solo mano izquierda.
-- **SÍ** muestra las siluetas de manos únicamente en pausa y deja solo pastillas de dedo grandes al practicar.
+- **SÍ** mantén las siluetas de manos y pastillas de dedo visibles en pausa, `Escuchar` y `Practicar` (`opacity: 0.78` en práctica) y usa iconos SVG reconocibles en controles principales.
 - **SÍ** mantén intacta la lógica continua de «Escuchar melodía».
 - **SÍ** etiqueta claramente `Nivel` y `Dificultad` como datos distintos y muestra `Sin empezar` al `0 %`.
 - **SÍ** garantiza contraste WCAG AA (`>= 4.5:1`) en todo texto y `focus-visible` claro.

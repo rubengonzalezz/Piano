@@ -88,8 +88,14 @@ Construir una webapp personal, 100 % gratuita, privada y en español (notas `Do,
   4. *`Escuchar` / `Pausa` / `Detener` predecible y sin falsos minutos:* `Pausa` conserva posición exacta (también en bucle), `Detener` vuelve al inicio del bucle/obra, y la demo nunca suma `minutosHoy` ni progreso.
   5. *Banda ancha translúcida (`24 px`), llenado de partitura a una mano, franja central grande (`43 px`) y etiquetas dinámicas sin colisión:* 0 colisiones de nombres de nota en los 54 layouts (incluidos `Sol3` en *Cumpleaños feliz*, `Do4`, `Sol2`, `Fa2`), menú a ancho completo y copia `Arreglo` sin contradicción.
 
+- **Plan de 5 Bloques — Bloque 2, blindaje funcional Safari, manos siempre visibles e iconos (Checker 3/5 → 5/5, `21/21` en `verificar_fase2.js`):**
+  1. *Manos siempre visibles + remontaje limpio:* eliminada la regla que ocultaba `#capaManosSvg` al practicar/escuchar (ahora permanecen visibles en reposo, `Escuchar` y `Practicar` con `opacity: 0.78` en reproducción) e inmunes a `window.resize` espurio al abrir `<select>` en `#popover-bucle` en iOS Safari.
+  2. *Limpieza integral de estado entre obras (`limpiarEstadoTransitorioPractica`):* al cambiar Obra A → Obra B se reinician modo, popovers, modales, timers, audio, micrófono, `xPartituraVisual = null` y mano (`'ambas'`); progreso estrictamente por `pasosCompletadosTocando` (entrar/escuchar/bucle mantiene `0 % Sin empezar`).
+  3. *Higiene táctil Safari iOS:* cierre de popovers por `pointerdown` en fase de captura (funciona al primer toque en partitura/teclas/fondo en iOS), `touch-action: manipulation` en controles y 100 % de `:hover` envueltos en `@media (hover: hover) and (pointer: fine)`.
+  4. *Iconos SVG en todos los controles + cabecera `844/844 px`:* iconos reconocibles de mano izquierda (`#DF7B2A`), derecha (`#2BA89C`), ambas y resto de controles; `Ajustes` 100 % dentro de `844 px`; dedos bold coloreados vs compases en cursiva gris; cambio de mano continuo sin reiniciar durante `Escuchar`; y banda inferior protectora de `22 px` bajo el teclado.
+
 ## 6. Estado actual y qué fase toca
 - **Fase 1:** Completa (`18/18` tests, 0 regresiones).
 - **Bloque 1 (Corrección musical y validador):** Aprobado sin regresiones (**5/5**, `6/6` obras / `18/18` arreglos, `9/9` doradas negativas).
-- **Bloque 2 (corregidas las 14 regresiones y ajustes):** Aprobado por el Checker en Chrome real `844×390` (`20/20` en `verificar_fase2.js`, partitura `39,0 %`, teclado `38,5 %`, franja `11,0 %`, 0 colisiones en 54 layouts) y subido a GitHub → Netlify.
-- **Siguiente paso:** Esperar la aprobación final del usuario sobre estas capturas y su prueba en el móvil antes de iniciar el **Bloque 3**.
+- **Bloque 2 (estabilidad Safari, manos siempre visibles, iconos y progreso real):** Aprobado por el Checker en Chrome real `844×390` + auditoría WebKit (**5/5**, `21/21` en `verificar_fase2.js`) y subido a GitHub → Netlify. Nota honesta: `safaridriver` (Safari 18.6) en este Mac requiere activar *«Permitir automatización remota»* en Safari → Desarrollo para automatización directa; falta la confirmación final en Safari real del usuario.
+- **Siguiente paso:** Esperar la prueba del usuario en **Safari móvil horizontal** (secuencia de 2 obras seguidas) y su aprobación antes de iniciar el **Bloque 3**.

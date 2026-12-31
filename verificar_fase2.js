@@ -246,12 +246,21 @@ function crearMiniDomDesdeHtml(html) {
 
   const documentMock = {
     visibilityState: 'visible',
+    activeElement: null,
     getElementById(id) { return nodosPorId.get(id) || null; },
     createElement(tag) { return crearNodo(tag, '', [], {}); },
     createElementNS(_ns, tag) { return crearNodo(tag, '', [], {}); },
     addEventListener(tipo, fn) {
       if (!docListeners.has(tipo)) docListeners.set(tipo, []);
       docListeners.get(tipo).push(fn);
+    },
+    dispatchEvent(ev) {
+      const evento = Object.assign({
+        preventDefault() {},
+        stopPropagation() {}
+      }, ev);
+      const arr = docListeners.get(evento.type) || [];
+      arr.slice().forEach(function (fn) { fn(evento); });
     }
   };
 
@@ -1762,7 +1771,8 @@ function crearMiniDomDesdeHtml(html) {
     assert.strictEqual(domB.documentMock.getElementById('modalAjustesBiblioteca').classList.contains('visible'), true, 'Mantiene el panel de micrófono abierto');
     assert.ok(domB.documentMock.getElementById('txtEstadoMicroModal').textContent.toLowerCase().includes('primero activa el micrófono'));
 
-    // Abrir Himno, cambiar a Intermedio, avanzar al compás 3 y volver a Biblioteca
+    // Abrir Himno, cambiar a Intermedio, avanzar con flechas SIN tocar y volver a Biblioteca:
+    // El nivel (16 compases) se actualiza, y al NO haber tocado notas reales el progreso permanece en "Sin empezar" (0 %)
     listaBib.children[3].click();
     const pendientesB = colaRafB.splice(0);
     for (let i = 0; i < pendientesB.length; i++) pendientesB[i](Date.now());
@@ -1774,7 +1784,7 @@ function crearMiniDomDesdeHtml(html) {
 
     assert.strictEqual(listaBib.children[3].dataset.compases, '16');
     const txtSeguirMeta = domB.documentMock.getElementById('txtSeguirMeta').innerHTML;
-    assert.ok(txtSeguirMeta.includes('Compás 3 de 16'), '«Seguir practicando» debe mostrar Compás 3 de 16: ' + txtSeguirMeta);
+    assert.ok(txtSeguirMeta.includes('Sin empezar'), 'Sin haber tocado notas reales, el progreso debe seguir en Sin empezar: ' + txtSeguirMeta);
     assert.ok(txtSeguirMeta.includes('Arreglo:') && (txtSeguirMeta.includes('Obra de iniciación') || txtSeguirMeta.includes('Melodía intermedia')), 'Debe mostrar Arreglo y naturaleza de la obra sin contradicción: ' + txtSeguirMeta);
     domB.documentMock.getElementById('btnContinuarPractica').click();
     assert.strictEqual(domB.documentMock.getElementById('vista-practica').classList.contains('oculto'), false);
@@ -1860,7 +1870,7 @@ function crearMiniDomDesdeHtml(html) {
     assert.ok(ratioContraste('#12100E', '#2BA89C') >= 6.0, 'Contraste pastilla derecha >= 6.0:1');
     assert.ok(ratioContraste('#12100E', '#DF7B2A') >= 6.0, 'Contraste pastilla izquierda >= 6.0:1');
     assert.ok(ratioContraste('#968C7F', '#24201C') >= 4.5, 'Contraste --marfil-tenue sobre #24201C >= 4.5:1');
-    assert.ok(/@media\s*\(max-height:\s*440px\)[\s\S]*?\.btn-nivel-top[\s\S]*?max-width:\s*245px/i.test(html), '.btn-nivel-top en móvil horizontal debe permitir hasta 245px sin truncar a 2 letras');
+    assert.ok(/@media\s*\(max-height:\s*440px\)[\s\S]*?\.btn-nivel-top[\s\S]*?max-width:\s*192px/i.test(html), '.btn-nivel-top en móvil horizontal debe compactarse a max-width: 192px para que quepan los 10 botones en 844px');
 
     // Abrir Himno de la Alegría (índice 3) en 844x390 y comprobar 5–6 compases visibles en 760px + clamping inicio/fin
     const listaBib = domH.documentMock.getElementById('listaCancionesBiblioteca');
@@ -1948,13 +1958,13 @@ function crearMiniDomDesdeHtml(html) {
     assert.strictEqual(domH.documentMock.getElementById('corcheteZonaObra').style.display, 'flex');
     assert.strictEqual(domH.documentMock.getElementById('corcheteZonaLabel').textContent, 'Zona de esta obra');
 
-    // Siluetas solo en pausa; pastillas grandes de dedo al practicar
+    // Siluetas de manos Y pastillas de dedo SIEMPRE visibles en pausa, Escuchar y Practicar
     const capaManos = domH.documentMock.getElementById('capaManosSvg');
     const capaPastillas = domH.documentMock.getElementById('capaPastillasDedos');
     assert.ok(capaManos.children.length >= 1, 'Siluetas visibles en pausa');
-    assert.strictEqual(capaPastillas.children.length, 0);
+    assert.ok(capaPastillas.children.length >= 1, 'Pastillas grandes de dedo visibles en pausa');
     domH.documentMock.getElementById('btnPlayPractica').click();
-    assert.strictEqual(capaManos.children.length, 0, 'Sin siluetas al practicar');
+    assert.ok(capaManos.children.length >= 1, 'Siluetas de manos SIEMPRE visibles también al practicar');
     assert.ok(capaPastillas.children.length >= 1, 'Pastillas grandes de dedo visibles al practicar');
 
     // Zoom zona + minimapa: centrado inmediato y exacto de Do4 dentro de [scrollLeft, scrollLeft + clientWidth]
@@ -2250,6 +2260,225 @@ function crearMiniDomDesdeHtml(html) {
     assert.strictEqual(dom17.documentMock.getElementById('txtMinutosHoyBib').textContent, '0 min hoy', 'Escuchar la demo JAMÁS debe sumar minutos de práctica');
     const estados17 = dom17.documentMock.getElementById('listaCancionesBiblioteca').querySelectorAll('.bib-progreso-estado');
     assert.strictEqual(estados17[0].textContent, 'Sin empezar', 'Escuchar la demo JAMÁS debe guardar progreso de práctica en la biblioteca');
+  });
+
+  // 18. Estabilidad Safari iOS/macOS: manos siempre visibles (incluso tras Bucle), cambio limpio entre 2 obras, progreso solo tocando, iconos SVG, dedos vs compases y cambio de mano en vivo en Escuchar
+  await probarAsync('F2.18 — Estabilidad Safari iOS/macOS: manos siempre visibles (tras Bucle y 2 obras seguidas), higiene táctil, progreso real solo tocando, iconos SVG, dedos vs compases y cambio de mano sin reiniciar durante Escuchar', async function () {
+    // 1) CSS: #capaManosSvg NUNCA tiene display: none en practicando; higiene táctil Safari (touch-action: manipulation y :hover dentro de @media hover)
+    assert.strictEqual(
+      /#vista-practica\[data-estado="practicando"\]\s+#capaManosSvg\s*\{[^}]*display:\s*none/i.test(html),
+      false,
+      '#capaManosSvg JAMÁS debe ocultarse con display: none en practicando'
+    );
+    assert.ok(/#vista-practica\[data-estado="practicando"\]\s+#capaManosSvg\s*\{[^}]*opacity:\s*0\.78/i.test(html),
+      '#capaManosSvg atenúa suavemente a opacity: 0.78 en practicando');
+    assert.ok(/touch-action:\s*manipulation/i.test(html), 'Controles táctiles deben incluir touch-action: manipulation');
+    assert.ok(/@media\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)/i.test(html), 'Las reglas :hover deben ir dentro de @media (hover: hover) and (pointer: fine)');
+    const cssSinHoverMedia = (html.match(/<style>([\s\S]*?)<\/style>/i) || ['', ''])[1]
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/@media\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)\s*\{[\s\S]*?\n\s*\}/gi, '');
+    assert.strictEqual(/:hover\b/i.test(cssSinHoverMedia), false, 'Ninguna regla :hover suelta fuera de @media (hover: hover)');
+    assert.ok(/padding-bottom:\s*max\(22px,\s*env\(safe-area-inset-bottom\)\)/i.test(html), '.mitad-piano debe reservar margen inferior protector de 22px');
+    const bloqueCompacto440 = (html.match(/@media\s*\(max-height:\s*440px\)\s*\{[\s\S]*?<\/style>/i) || [''])[0];
+    assert.ok(/\.sufijo-bpm\s*\{\s*display:\s*none;/i.test(bloqueCompacto440), 'En móvil horizontal (<=440px) .sufijo-bpm debe ocultarse para dar holgura a los 10 botones');
+    assert.ok(/\.barra-piano-top[\s\S]*?gap:\s*3px/i.test(bloqueCompacto440), '.barra-piano-top compacta gap a 3px en <=440px');
+    assert.ok(/\.ico-ctrl\s*\{\s*width:\s*12px;\s*height:\s*12px;/i.test(bloqueCompacto440), '.ico-ctrl se ajusta a 12px en <=440px');
+    assert.ok(/\.mitad-piano[\s\S]*?padding-bottom:\s*max\(22px,\s*env\(safe-area-inset-bottom\)\)/i.test(bloqueCompacto440), '.mitad-piano mantiene 22px de protección inferior también en <=440px');
+
+    // 2) Iconos SVG reconocibles presentes en TODOS los controles principales de cabecera y en las 3 opciones de mano
+    const idsConIcono = [
+      'btnVolverBiblioteca', 'btnVolverInicioTop', 'btnPlayPractica', 'btnPausaPractica',
+      'btnEscucharTop', 'btnDetenerDemoTop', 'btnPopBucle', 'btnPopVelocidad',
+      'btnMicroTop', 'btnPopAjustes', 'btnManoDerecha', 'btnManoIzquierda', 'btnManoAmbas'
+    ];
+    for (const idBtn of idsConIcono) {
+      const rx = new RegExp('id="' + idBtn + '"[\\s\\S]*?<svg[\\s\\S]*?<\\/button>', 'i');
+      assert.ok(rx.test(html), 'El control #' + idBtn + ' debe llevar un icono SVG reconocible');
+    }
+
+    // 3) Simulación completa de 2 obras seguidas + Bucle + cambio de mano en vivo durante Escuchar + progreso real solo tocando
+    let reloj18 = 0;
+    function AudioCtxMock18() {
+      this.state = 'running';
+      this.destination = {};
+      this.addEventListener = function () {};
+      this.resume = function () { return Promise.resolve(); };
+      Object.defineProperty(this, 'currentTime', { get: function () { return reloj18; } });
+      this.createGain = function () {
+        return {
+          gain: { value: 0.1, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} },
+          connect() {}, disconnect() {}
+        };
+      };
+      this.createBiquadFilter = function () {
+        return { type: 'lowpass', frequency: { setValueAtTime() {} }, Q: { setValueAtTime() {} }, connect() {}, disconnect() {} };
+      };
+      this.createOscillator = function () {
+        return { type: 'sine', frequency: { setValueAtTime() {} }, connect() {}, start() {}, stop() {}, onended: null };
+      };
+    }
+
+    const dom18 = crearMiniDomDesdeHtml(html);
+    dom18.windowMock.AudioContext = AudioCtxMock18;
+    dom18.windowMock.performance = { now: function () { return reloj18 * 1000; } };
+    dom18.windowMock.innerWidth = 844;
+    dom18.windowMock.innerHeight = 390;
+    dom18.documentMock.getElementById('areaPartituraMovil').clientWidth = 760;
+    dom18.documentMock.getElementById('areaPartituraMovil').clientHeight = 154;
+    dom18.documentMock.getElementById('piano88Scroll').clientWidth = 844;
+    dom18.documentMock.getElementById('piano88Teclas').clientHeight = 112;
+
+    let colaRaf18 = [];
+    const ctx18 = vm.createContext({
+      window: dom18.windowMock,
+      document: dom18.documentMock,
+      navigator: dom18.windowMock.navigator,
+      performance: dom18.windowMock.performance,
+      AudioContext: AudioCtxMock18,
+      requestAnimationFrame: function (cb) { colaRaf18.push(cb); return colaRaf18.length; },
+      setTimeout: setTimeout,
+      clearTimeout: clearTimeout,
+      console: console,
+      Float32Array: Float32Array,
+      Math: Math,
+      Date: Date,
+      Map: Map,
+      Set: Set,
+      Number: Number,
+      String: String,
+      Boolean: Boolean,
+      Array: Array,
+      Object: Object,
+      JSON: JSON,
+      Error: Error,
+      Infinity: Infinity
+    });
+    ctx18.globalThis = ctx18;
+    new vm.Script(codigoJs, { filename: 'index.html' }).runInContext(ctx18);
+
+    function tick18(seg) {
+      reloj18 = seg;
+      const pend = colaRaf18.slice();
+      colaRaf18 = [];
+      for (let i = 0; i < pend.length; i++) pend[i](reloj18 * 1000);
+    }
+
+    const listaBib18 = dom18.documentMock.getElementById('listaCancionesBiblioteca');
+    const capaManos18 = dom18.documentMock.getElementById('capaManosSvg');
+    const svgPista18 = dom18.documentMock.getElementById('pistaPartituraSvg');
+
+    // --- OBRA A: Himno de la Alegría (índice 3) ---
+    listaBib18.children[3].click();
+    tick18(0);
+    assert.strictEqual(dom18.documentMock.getElementById('txtTituloTopPausa').textContent, 'Himno de la Alegría');
+    assert.ok(dom18.documentMock.getElementById('iconoManoTop').innerHTML.includes('<svg'), '#btnPopMano tiene icono SVG dinámico');
+    assert.ok(capaManos18.children.length === 2, 'Ambas manos visibles en Obra A (' + capaManos18.children.length + ')');
+
+    // Verificar números de dedo (bold #147A70 / #B55810) claramente distintos de números de compás (italic #8C919E)
+    const numCompasSvg = svgPista18.querySelectorAll('.partitura-num-compas');
+    const dedosSvg = svgPista18.querySelectorAll('.partitura-digito');
+    assert.ok(numCompasSvg.length >= 8 && dedosSvg.length >= 16);
+    assert.strictEqual(numCompasSvg[0].getAttribute('font-style'), 'italic');
+    assert.strictEqual(numCompasSvg[0].getAttribute('fill'), '#8C919E');
+    assert.ok(dedosSvg.some(function (d) { return d.getAttribute('fill') === '#147A70' && d.getAttribute('font-weight') === '700'; }), 'Dedos mano derecha en verde azulado oscuro negrita');
+    assert.ok(dedosSvg.some(function (d) { return d.getAttribute('fill') === '#B55810' && d.getAttribute('font-weight') === '700'; }), 'Dedos mano izquierda en naranja oscuro negrita');
+
+    // Abrir Bucle, activar/desactivar y comprobar que las manos NUNCA desaparecen
+    dom18.documentMock.getElementById('btnPopBucle').click();
+    assert.strictEqual(dom18.documentMock.getElementById('popover-bucle').classList.contains('abierto'), true);
+
+    // Probar cierre fiable de popover mediante pointerdown fuera de #barraSuperiorPiano / .popover-blanco (iOS Safari)
+    dom18.documentMock.dispatchEvent({
+      type: 'pointerdown',
+      target: { closest: function () { return null; } }
+    });
+    assert.strictEqual(dom18.documentMock.getElementById('popover-bucle').classList.contains('abierto'), false,
+      'pointerdown fuera del popover y de la cabecera debe cerrar el popover al primer toque en iOS Safari');
+
+    // Reabrir Bucle y comprobar que pointerdown DENTRO del popover NO lo cierra, y que resize espurio con activeElement=SELECT NO borra ni encoge manos SVG
+    dom18.documentMock.getElementById('btnPopBucle').click();
+    dom18.documentMock.dispatchEvent({
+      type: 'pointerdown',
+      target: { closest: function (sel) { return sel === '.popover-blanco' ? {} : null; } }
+    });
+    assert.strictEqual(dom18.documentMock.getElementById('popover-bucle').classList.contains('abierto'), true,
+      'pointerdown dentro de .popover-blanco debe mantenerlo abierto');
+
+    const manosAntesResizeSelect = capaManos18.children.slice();
+    dom18.documentMock.activeElement = { tagName: 'SELECT' };
+    dom18.documentMock.getElementById('piano88Teclas').clientHeight = 20;
+    dom18.windowMock.dispatchEvent({ type: 'resize' });
+    await new Promise(function (r) { setTimeout(r, 130); });
+    assert.strictEqual(capaManos18.children.length, manosAntesResizeSelect.length,
+      'window.resize espurio mientras activeElement es SELECT NO debe borrar ni recomponer las manos SVG');
+    assert.strictEqual(capaManos18.children[0], manosAntesResizeSelect[0],
+      'Las instancias de mano SVG permanecen intactas durante el selector nativo SELECT de iOS');
+    dom18.documentMock.activeElement = null;
+    dom18.documentMock.getElementById('piano88Teclas').clientHeight = 112;
+
+    dom18.documentMock.getElementById('chkBucleActivo').checked = true;
+    dom18.documentMock.getElementById('chkBucleActivo').dispatchEvent({ type: 'change' });
+    assert.ok(capaManos18.children.length >= 1, 'Tras activar Bucle, las siluetas de manos siguen visibles');
+    dom18.documentMock.getElementById('chkBucleActivo').checked = false;
+    dom18.documentMock.getElementById('chkBucleActivo').dispatchEvent({ type: 'change' });
+    assert.ok(capaManos18.children.length >= 1, 'Tras desactivar Bucle, las siluetas de manos siguen visibles');
+
+    // Poner 60 BPM, arrancar Escuchar, avanzar a compás 2 (t = 4.3s), y CAMBIAR DE MANO (Ambas -> Derecha) EN VIVO durante Escuchar:
+    // NO debe reiniciar al compás 1!
+    const slBpm18 = dom18.documentMock.getElementById('sliderBpm');
+    slBpm18.value = '60';
+    slBpm18.dispatchEvent({ type: 'input' });
+    dom18.documentMock.getElementById('btnEscucharTop').click();
+    await Promise.resolve();
+    await Promise.resolve();
+    for (let s = 0.5; s <= 4.3; s += 0.5) tick18(s);
+    tick18(4.3);
+    assert.ok(dom18.documentMock.getElementById('franjaCompasActual').textContent.includes('Compás 2'),
+      'A los 4.3s en Himno (60 BPM) debe ir por el Compás 2: ' + dom18.documentMock.getElementById('franjaCompasActual').textContent);
+    assert.ok(capaManos18.children.length >= 1, 'Manos visibles durante Escuchar');
+
+    // Cambiar de mano en vivo a Solo derecha: debe seguir en Compás 2 (NO reiniciar a Compás 1)
+    dom18.documentMock.getElementById('btnManoDerecha').click();
+    tick18(4.35);
+    assert.ok(dom18.documentMock.getElementById('franjaCompasActual').textContent.includes('Compás 2'),
+      'Cambiar de mano durante Escuchar DEBE conservar el Compás 2 sin reiniciar al compás 1: ' + dom18.documentMock.getElementById('franjaCompasActual').textContent);
+    assert.strictEqual(dom18.documentMock.getElementById('txtManoTopLabel').textContent, 'Der.');
+
+    // Usar también nivel Intermedio y pulsar Practicar en Obra A (sin tocar ninguna nota)
+    dom18.documentMock.getElementById('btnNivelIntermedio').click();
+    dom18.documentMock.getElementById('btnPlayPractica').click();
+    assert.ok(capaManos18.children.length >= 1, 'Manos visibles durante Practicar');
+
+    // --- VOLVER A BIBLIOTECA Y ENTRAR EN OBRA B (Estrellita, índice 1) ---
+    dom18.documentMock.getElementById('btnVolverBiblioteca').click();
+    // Sin haber tocado ninguna nota real en Obra A, su progreso sigue siendo "Sin empezar" (0%)
+    const estadosTrasA = listaBib18.querySelectorAll('.bib-progreso-estado');
+    assert.strictEqual(estadosTrasA[3].textContent, 'Sin empezar', 'Obra A sin notas tocadas sigue en Sin empezar (0%)');
+
+    listaBib18.children[1].click();
+    tick18(5.0);
+
+    // Verificar estado 100% limpio al entrar en Obra B:
+    assert.strictEqual(dom18.documentMock.getElementById('vista-practica').getAttribute('data-estado'), 'pausa', 'Obra B entra en reposo/pausa limpia');
+    assert.strictEqual(dom18.documentMock.getElementById('txtManoTopLabel').textContent, 'Ambas', 'La mano elegida en Obra A NO se arrastra a Obra B (arranca en Ambas)');
+    assert.strictEqual(dom18.documentMock.getElementById('txtTituloTopPausa').textContent, 'Estrellita', 'Título corto limpio sin truncar en Obra B');
+    assert.ok(dom18.documentMock.getElementById('franjaCompasActual').textContent.includes('Compás 1 / 24'), 'Obra B empieza limpia en Compás 1');
+    assert.strictEqual(dom18.documentMock.getElementById('btnDetenerDemoTop').classList.contains('oculto'), true, 'Cero demo residual en Obra B');
+    assert.ok(capaManos18.children.length === 2, 'Manos remontadas limpias en Obra B');
+    for (const idP of ['popover-nivel', 'popover-bucle', 'popover-velocidad', 'popover-mano', 'popover-ajustes']) {
+      assert.strictEqual(dom18.documentMock.getElementById(idP).classList.contains('abierto'), false, idP + ' cerrado al abrir Obra B');
+    }
+
+    // Progreso REAL en MotorPractica: navegar/arrastrar NO sube porcentaje, pero completar 1 paso tocando SÍ sube porcentaje > 0%
+    const mProg = PianoCore.crearMotorPractica({ cancionId: 'cinco-dedos', modoMano: 'derecha', storage: crearStorageMemoria() });
+    mProg.cambiarBpm(120);
+    mProg.irAEvento(5);
+    assert.strictEqual(mProg.obtenerResumenCanciones().find(function (r) { return r.id === 'cinco-dedos'; }).porcentaje, 0, 'Navegar/arrastrar al paso 5 NO sube el porcentaje (0%)');
+    mProg.irAEvento(0);
+    for (let k = 0; k < 25; k++) {
+      mProg.procesarTick({ dt: 0.03, notasTactiles: [60], microActivo: false });
+    }
+    assert.ok(mProg.obtenerResumenCanciones().find(function (r) { return r.id === 'cinco-dedos'; }).porcentaje > 0, 'Completar una nota tocando SÍ sube el porcentaje real (>0%)');
   });
 
   console.log('\n--------------------------------------------------------------------');
