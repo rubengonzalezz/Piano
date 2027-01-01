@@ -383,18 +383,17 @@ function crearMiniDomDesdeHtml(html) {
     // 1. BPM 60 -> 120 reduce segundos exactamente a la mitad
     assert.strictEqual(PianoCore.calcularSegundos(2, 120), PianoCore.calcularSegundos(2, 60) / 2);
 
-    // 2. Blanca corta (0,25 s de 2,0 s con tolerancia 75% = 1,5 s) conserva ~16,7% sin avanzar
+    // 2. Blanca en Modo espera sin castigo: toque muy breve (0,08 s) conserva progreso sin avanzar; tope <= 0,18 s
     const mDec = PianoCore.crearMotorPractica({ cancionId: 'canon-pachelbel', modoMano: 'derecha', storage: crearStorageMemoria() });
     mDec.cambiarBpm(60);
+    assert.ok(mDec.obtenerEstado().duracionEfectivaSeg <= 0.18, 'Tope sin castigo <= 0,18 s');
     const umb = mDec.obtenerUmbrales();
     // Canon en Re mayor empieza en Fa#4 (MIDI 66)
     mDec.procesarTick({ dt: 0.001, rms: umb.umbralAtaque * 1.8, midiMicro: 66, confianzaMicro: 0.92, microActivo: true });
-    for (let i = 0; i < 5; i++) {
-      mDec.procesarTick({ dt: 0.05, rms: umb.umbralAtaque * 1.8, midiMicro: 66, confianzaMicro: 0.92, microActivo: true });
-    }
-    mDec.procesarTick({ dt: 0.5, rms: 0.0005, midiMicro: null, confianzaMicro: 0, microActivo: true });
+    mDec.procesarTick({ dt: 0.08, rms: umb.umbralAtaque * 1.8, midiMicro: 66, confianzaMicro: 0.92, microActivo: true });
+    mDec.procesarTick({ dt: 0.2, rms: 0.0005, midiMicro: null, confianzaMicro: 0, microActivo: true });
     assert.strictEqual(mDec.obtenerEstado().indiceEvento, 0);
-    assert.ok(mDec.obtenerEstado().progreso > 0.15 && mDec.obtenerEstado().progreso < 0.19, 'Con tolerancia 75%, 0.25 s sobre 1.5 s ≈ 16.7%, obtenido: ' + mDec.obtenerEstado().progreso);
+    assert.ok(mDec.obtenerEstado().progreso > 0.35 && mDec.obtenerEstado().progreso < 0.55, 'Conserva progreso parcial, obtenido: ' + mDec.obtenerEstado().progreso);
 
     // 3. Notas repetidas Do4 -> Do4 exigen rearme
     const mRep = PianoCore.crearMotorPractica({ cancionId: 'estrellita', modoMano: 'derecha', storage: crearStorageMemoria() });
@@ -701,14 +700,14 @@ function crearMiniDomDesdeHtml(html) {
       'Debe indicar «Re3 ✓ · falta Fa#4»: ' + motorHimno.obtenerEstado().mensajeOtraNota
     );
 
-    // b) Tocar Re3 + Fa#4 juntos durante 1.0 s SÍ avanza
+    // b) Tocar Re3 + Fa#4 juntos supera el umbral sin castigo (<= 0,18 s) y avanza al paso 1
     const bufFaSost4 = generarTonoPiano({ frecuencia: PianoCore.midiAFrecuencia(66), armonicos: armAguda, semilla: 92 });
     const bufAcorde = mezclarBuffers(bufSoloRe3, 0.6, bufFaSost4, 0.6);
     motorHimno.procesarTick({ dt: 0.02, bufferAudio: bufAcorde, sampleRate: 44100, microActivo: true });
-    for (let k = 0; k < 21; k++) {
+    for (let k = 0; k < 5; k++) {
       motorHimno.procesarTick({ dt: 0.05, bufferAudio: bufAcorde, sampleRate: 44100, microActivo: true });
     }
-    assert.strictEqual(motorHimno.obtenerEstado().indiceEvento, 1, 'Re3 + Fa#4 sostenidos su duración real deben avanzar');
+    assert.strictEqual(motorHimno.obtenerEstado().indiceEvento, 1, 'Re3 + Fa#4 sostenidos su umbral deben avanzar');
 
     // c) Verificación de octava Do3 + Do4 en Ejercicio cinco dedos ('ambas', paso 0 = [48, 60]):
     const motorOct = PianoCore.crearMotorPractica({
@@ -728,7 +727,7 @@ function crearMiniDomDesdeHtml(html) {
     const bufDo4 = generarTonoPiano({ frecuencia: PianoCore.midiAFrecuencia(60), armonicos: armAguda, fase: 0.8, semilla: 93 });
     const bufOctava = mezclarBuffers(bufSoloDo3, 0.6, bufDo4, 0.6);
     motorOct.procesarTick({ dt: 0.02, bufferAudio: bufOctava, sampleRate: 44100, microActivo: true });
-    for (let k = 0; k < 21; k++) {
+    for (let k = 0; k < 5; k++) {
       motorOct.procesarTick({ dt: 0.05, bufferAudio: bufOctava, sampleRate: 44100, microActivo: true });
     }
     assert.strictEqual(motorOct.obtenerEstado().indiceEvento, 1, 'Tocar Do3 + Do4 juntos SÍ completa la octava');
@@ -781,8 +780,8 @@ function crearMiniDomDesdeHtml(html) {
       'Los mini menús (#controlesDerechaPausa) NO deben ocultarse durante Practicar/Escuchar'
     );
     assert.ok(
-      /#vista-practica\[data-estado="practicando"\]\s+#btnPlayPractica[\s\S]*?display:\s*none/i.test(html),
-      'CSS debe sustituir el botón Play por Pausa cuando data-estado="practicando"'
+      /#vista-practica\[data-estado="practicando"\]\s+#barraSuperiorPiano[\s\S]*?display:\s*none/i.test(html),
+      'CSS debe ocultar #barraSuperiorPiano cuando data-estado="practicando"'
     );
 
     // Montar la aplicación completa en el Mini-DOM y ejercitar el flujo real de usuario
@@ -1415,7 +1414,7 @@ function crearMiniDomDesdeHtml(html) {
       'Una blanca (2t) debe avanzar proporcionalmente más distancia (~2x) que una negra (1t): blanca=' + distBlanca + ' vs negra=' + distNegra
     );
 
-    // 2) Modo Espera: mantener blanca (2t a 60 BPM con tolerancia 75% = 1.5 s) durante 0.75 s (50%) sitúa la partitura en el punto medio exacto
+    // 2) Modo Espera sin castigo: mantener blanca (tope efectivo 0.18 s) durante 0.09 s (50%) sitúa la partitura en el punto medio exacto
     const mEsp = PianoCore.crearMotorPractica({
       cancionId: 'canon-pachelbel',
       modoMano: 'derecha',
@@ -1424,8 +1423,8 @@ function crearMiniDomDesdeHtml(html) {
     mEsp.cambiarBpm(60);
     const geomCanon = PianoCore.calcularGeometriaPartitura(mEsp.obtenerEstado().cancion, { modoMano: 'derecha' });
     // Canon en Re mayor empieza en Fa#4 (MIDI 66)
-    for (let k = 0; k < 15; k++) {
-      mEsp.procesarTick({ dt: 0.05, notasTactiles: [66], microActivo: false });
+    for (let k = 0; k < 3; k++) {
+      mEsp.procesarTick({ dt: 0.03, notasTactiles: [66], microActivo: false });
     }
     const estMitad = mEsp.obtenerEstado();
     assert.strictEqual(estMitad.indiceEvento, 0, 'Al 50% de la blanca sigue en el paso 0');
@@ -1570,6 +1569,7 @@ function crearMiniDomDesdeHtml(html) {
     const selFinDemo = domDemo.documentMock.getElementById('selBucleFin');
     selFinDemo.value = '3';
     selFinDemo.dispatchEvent({ type: 'change' });
+    domDemo.documentMock.getElementById('btnAplicarBucleCompases').click();
     tickDemoEn(8.43); // frame inmediato que sincroniza el nuevo cronograma c. 1–3 sin re-atacar Do4
     assert.strictEqual(ataquesAudio, ataquesAntesBpm, 'Ampliar bucle conservando el paso actual tampoco re-ataca la nota que ya suena');
     // Avanzar +4.0 s (a 120 BPM: c.1 = 2s, c.2 = 2s) -> entra en compás 3 (Sol4 en J'ai du bon tabac)!
@@ -1585,6 +1585,7 @@ function crearMiniDomDesdeHtml(html) {
     selFinDemo.dispatchEvent({ type: 'change' });
     selIniDemo.value = '4';
     selIniDemo.dispatchEvent({ type: 'change' });
+    domDemo.documentMock.getElementById('btnAplicarBucleCompases').click();
     const ataquesAntesSalto = ataquesAudio;
     tickDemoEn(12.45);
     assert.ok(leyendaDemo.textContent.includes('Fa4'), 'Al mover el inicio del bucle por delante del cursor debe saltar al compás 4 (Fa4): ' + leyendaDemo.textContent);
@@ -2007,7 +2008,8 @@ function crearMiniDomDesdeHtml(html) {
       domH.documentMock.getElementById('btnGuiaSiguiente').click();
       domH.documentMock.getElementById('btnEmpezarDesdeGuia').click();
     }
-    assert.strictEqual(domH.documentMock.getElementById('txtEscucharTop').textContent, 'Escuchar');
+    assert.strictEqual(domH.documentMock.getElementById('txtEscucharTop').textContent, '');
+    assert.ok(domH.documentMock.getElementById('btnEscucharTop').getAttribute('aria-label').includes('Escuchar'));
     assert.strictEqual(domH.documentMock.getElementById('btnModoEspera').classList.contains('activo'), true);
   });
 
@@ -2464,7 +2466,7 @@ function crearMiniDomDesdeHtml(html) {
     tick18(4.35);
     assert.ok(dom18.documentMock.getElementById('franjaCompasActual').textContent.includes('Compás 2'),
       'Cambiar de mano durante Escuchar DEBE conservar el Compás 2 sin reiniciar al compás 1: ' + dom18.documentMock.getElementById('franjaCompasActual').textContent);
-    assert.strictEqual(dom18.documentMock.getElementById('txtManoTopLabel').textContent, 'Der.');
+    assert.strictEqual(dom18.documentMock.getElementById('vistaPractica' in {} ? '' : 'vista-practica').getAttribute('data-mano'), 'derecha');
 
     // Usar también nivel Intermedio (confirmando modal si aparece aviso de cambio de nivel a mitad) y pulsar Practicar en Obra A
     dom18.documentMock.getElementById('btnNivelIntermedio').click();
@@ -2485,7 +2487,7 @@ function crearMiniDomDesdeHtml(html) {
 
     // Verificar estado 100% limpio al entrar en Obra B:
     assert.strictEqual(dom18.documentMock.getElementById('vista-practica').getAttribute('data-estado'), 'pausa', 'Obra B entra en reposo/pausa limpia');
-    assert.strictEqual(dom18.documentMock.getElementById('txtManoTopLabel').textContent, 'Ambas', 'La mano elegida en Obra A NO se arrastra a Obra B (arranca en Ambas)');
+    assert.strictEqual(dom18.documentMock.getElementById('vista-practica').getAttribute('data-mano'), 'ambas', 'La mano elegida en Obra A NO se arrastra a Obra B (arranca en Ambas)');
     assert.strictEqual(dom18.documentMock.getElementById('txtTituloTopPausa').textContent, 'Estrellita', 'Título corto limpio sin truncar en Obra B');
     assert.ok(dom18.documentMock.getElementById('franjaCompasActual').textContent.includes('Compás 1 / 24'), 'Obra B empieza limpia en Compás 1');
     assert.strictEqual(dom18.documentMock.getElementById('btnDetenerDemoTop').classList.contains('oculto'), true, 'Cero demo residual en Obra B');
@@ -2656,8 +2658,8 @@ function crearMiniDomDesdeHtml(html) {
 
     // Feedback concreto al soltar pronto: «Soltaste pronto · aguanta ~X,X s»
     const mSol = PianoCore.crearMotorPractica({ cancionId: 'canon-pachelbel', modoMano: 'derecha', storage: crearStorageMemoria() });
-    mSol.cambiarBpm(60); // Fa#4 blanca = 2.0 s
-    mSol.procesarTick({ dt: 0.4, notasTactiles: [66], microActivo: false });
+    mSol.cambiarBpm(60); // Fa#4 blanca = 2.0 s nominal (tope espera <= 0.18 s)
+    mSol.procesarTick({ dt: 0.08, notasTactiles: [66], microActivo: false });
     mSol.procesarTick({ dt: 0.25, notasTactiles: [], microActivo: false });
     const fbMsg = mSol.obtenerEstado().feedbackPractica.mensaje;
     assert.ok(/aguanta ~\d,\d s/.test(fbMsg), 'Feedback de soltar pronto debe mostrar tiempo concreto: ' + fbMsg);
@@ -2676,8 +2678,8 @@ function crearMiniDomDesdeHtml(html) {
     assert.ok(/#vista-practica\[data-mano="derecha"\]\s+\.mitad-partitura/i.test(html), 'En 1 mano debe encoger .mitad-partitura para recuperar espacio para el teclado');
   });
 
-  // 25. Sostenido de cortesía «Recordatorio ♯» (EN CADA alterada con armadura, activo por defecto en Principiante, OFF en Intermedio)
-  probar('F2.25 — Sostenido de cortesía «Recordatorio ♯»: delante de cada nota alterada con armadura, ON en Principiante, OFF en Intermedio y armadura/etiqueta intactas', function () {
+    // 25. Sostenido de cortesía «Recordatorio ♯» GLOBAL en Principiante, Intermedio y Experto
+  probar('F2.25 — Sostenido de cortesía «Recordatorio ♯»: delante de cada nota alterada y controlado globalmente en todos los niveles', function () {
     assert.ok(html.includes('id="chkRecordatorioSostenido"') && html.includes('Recordatorio ♯'));
     const himnoP = PianoCore.obtenerArregloCancion(PianoCore.obtenerCancionPorId('himno-alegria'), 'principiante');
     const gH = PianoCore.calcularGeometriaPartitura(himnoP);
@@ -2690,10 +2692,14 @@ function crearMiniDomDesdeHtml(html) {
 
     const mRec = PianoCore.crearMotorPractica({ cancionId: 'himno-alegria', storage: crearStorageMemoria() });
     assert.strictEqual(mRec.obtenerEstado().mostrarRecordatorioSostenido, true, 'En Principiante «Recordatorio ♯» viene activado por defecto');
-    mRec.cambiarMostrarRecordatorioSostenido(false);
-    assert.strictEqual(mRec.obtenerEstado().mostrarRecordatorioSostenido, false, 'Interruptor permite desactivar «Recordatorio ♯»');
     mRec.cambiarNivel('intermedio');
-    assert.strictEqual(mRec.obtenerEstado().mostrarRecordatorioSostenido, false, 'En Intermedio «Recordatorio ♯» viene desactivado por defecto');
+    assert.strictEqual(mRec.obtenerEstado().mostrarRecordatorioSostenido, true, 'En Intermedio «Recordatorio ♯» TAMBIÉN viene activado por defecto');
+    mRec.cambiarNivel('experto');
+    assert.strictEqual(mRec.obtenerEstado().mostrarRecordatorioSostenido, true, 'En Experto «Recordatorio ♯» TAMBIÉN viene activado por defecto');
+    mRec.cambiarMostrarRecordatorioSostenido(false);
+    assert.strictEqual(mRec.obtenerEstado().mostrarRecordatorioSostenido, false, 'Interruptor global desactiva «Recordatorio ♯» en todos los niveles');
+    mRec.cambiarNivel('principiante');
+    assert.strictEqual(mRec.obtenerEstado().mostrarRecordatorioSostenido, false, 'El interruptor global sigue mandando en Principiante');
   });
 
   // 26. Partitura continua sin saltos de paginación + máscara opaca en claves + >=2 compases de anticipación
@@ -2787,6 +2793,113 @@ function crearMiniDomDesdeHtml(html) {
     assert.strictEqual(e2.mostrarNombresNotasPref, false);
     assert.strictEqual(e2.mostrarManosYDigitacionPref, false);
     assert.strictEqual(e2.vistaTecladoPref, 'mapa88');
+  });
+
+  // 31. Cierre Bloque 4: iconos sin texto, barra oculta al practicar/escuchar, procedencia tocable y aviso único micro
+  probar('F2.31 — Cierre Bloque 4: iconos limpios sin texto, procedencia tocable en overlay y aviso único descartable de micro', function () {
+    assert.ok(/#vista-practica\[data-estado="practicando"\]\s+#barraSuperiorPiano\s*\{\s*display:\s*none;/i.test(html), 'Barra debe ocultarse al practicar y escuchar');
+    assert.ok(html.includes('id="ovBtnProcedencia"') && html.includes('id="modalProcedenciaObra"'), 'Procedencia tocable en overlay');
+    assert.ok(html.includes('id="avisoMicroUnico"') && html.includes('id="btnCerrarAvisoMicro"'), 'Aviso único y descartable de micrófono');
+    assert.ok(html.includes('id="anilloAguanteCursor"'), 'Anillo visible de aguante en modo espera sin castigo');
+  });
+
+  // 32. Cierre Bloque 4: bucle por notas (1.ª a 3.ª nota de un compás de 4), restauración de posición y selectores sin salto
+  probar('F2.32 — Bucle por notas (1.ª a 3.ª nota de compás de 4 notas), restauración de posición al desactivar y selectores confirmados', function () {
+    const m = PianoCore.crearMotorPractica({ cancionId: 'cinco-dedos', modoMano: 'derecha', storage: crearStorageMemoria() });
+    m.irAEvento(5); // posición previa fuera del bucle
+    const posAntes = m.obtenerEstado().indiceEvento;
+    assert.strictEqual(posAntes, 5);
+
+    // Activar bucle exacto de la 1.ª (paso 0) a la 3.ª nota (paso 2) del compás 1
+    let est = m.configurarBucle({ activo: true, modo: 'notas', pasoInicio: 0, pasoFin: 2, irAlInicio: true, reiniciarContador: true });
+    assert.strictEqual(est.bucle.modo, 'notas');
+    assert.strictEqual(est.bucle.pasoInicio, 0);
+    assert.strictEqual(est.bucle.pasoFin, 2);
+    assert.strictEqual(est.bucle.etiquetaRango, 'c.1 n.1–3');
+    assert.strictEqual(est.indiceEvento, 0);
+
+    // Avanzar las 3 notas y verificar que cicla exacto en paso 0 (no llega al paso 3 del compás 1)
+    for (let k = 0; k < 3; k++) {
+      const e = m.obtenerEstado();
+      m.procesarTick({ dt: 0.22, notasTactiles: Array.from(e.eventoActual.notas), microActivo: false });
+      m.procesarTick({ dt: 0.02, notasTactiles: [], microActivo: false });
+    }
+    est = m.obtenerEstado();
+    assert.strictEqual(est.indiceEvento, 0, 'Debe volver a la 1.ª nota tras la 3.ª');
+    assert.strictEqual(est.bucle.repeticionesCompletadas, 1);
+
+    // Desactivar bucle restaura la posición anterior (paso 5)
+    est = m.configurarBucle({ activo: false });
+    assert.strictEqual(est.bucle.activo, false);
+    assert.strictEqual(est.indiceEvento, posAntes, 'Al desactivar el bucle debe restaurar la posición previa');
+
+    assert.ok(html.includes('id="btnAplicarBucleCompases"') && html.includes('id="btnSeleccionarNotasBucle"'));
+  });
+
+  // 33. Cierre Bloque 4: tarjeta de biblioteca con nivel correcto y «Seguir» en compás siguiente al completado
+  probar('F2.33 — Tarjeta de biblioteca con etiqueta de nivel correcta y «Seguir» reanuda en compás siguiente al completado', function () {
+    const st = crearStorageMemoria();
+    const m = PianoCore.crearMotorPractica({ cancionId: 'cinco-dedos', modoMano: 'derecha', storage: st });
+    m.cambiarBpm(120);
+    // Completar el compás 1 completo (4 negras)
+    for (let k = 0; k < 4; k++) {
+      const ev = m.obtenerEstado().eventoActual;
+      m.procesarTick({ dt: 0.22, notasTactiles: Array.from(ev.notas), microActivo: false });
+      m.procesarTick({ dt: 0.02, notasTactiles: [], microActivo: false });
+    }
+    const r = m.obtenerResumenCanciones().find(function (x) { return x.id === 'cinco-dedos'; });
+    assert.strictEqual(r.compasesCompletados, 1);
+    assert.strictEqual(r.compasReanudar, 2, 'Tras completar el compás 1, Seguir debe reanudar en compás 2');
+    assert.strictEqual(r.nivelEtiqueta, 'Etapa 1 · Posición base');
+  });
+
+  // 34. Cierre Bloque 4: Modo espera sin castigo a 21 BPM (no exige segundos por nota)
+  probar('F2.34 — Modo espera sin castigo a 21 BPM: acepta en <=0,18 s sin bloquear varios segundos', function () {
+    const m = PianoCore.crearMotorPractica({ cancionId: 'canon-pachelbel', modoMano: 'derecha', storage: crearStorageMemoria() });
+    m.cambiarBpm(21);
+    const est = m.obtenerEstado();
+    assert.ok(est.duracionObjetivoSeg > 4.0, 'Duración musical nominal de blanca a 21 BPM es >4 s: ' + est.duracionObjetivoSeg);
+    assert.ok(est.duracionEfectivaSeg <= 0.18, 'Umbral real de espera debe ser <=0,18 s incluso a 21 BPM');
+    m.procesarTick({ dt: 0.20, notasTactiles: Array.from(est.eventoActual.notas), microActivo: false });
+    assert.strictEqual(m.obtenerEstado().indiceEvento, 1, 'Debe aceptar la nota sin castigo a 21 BPM');
+  });
+
+  // 35. Bloque 5: Metrónomo con cuenta atrás de 1 compás + Modo continuo + Repaso de compases fallados
+  probar('F2.35 — Bloque 5: metrónomo persistido, evaluador continuo (temprana/a tiempo/tarde/fallada) y repaso ordenado por más fallos', function () {
+    assert.ok(html.includes('id="overlayCuentaAtras"') && html.includes('id="chkMetronomoActivo"') && html.includes('id="sliderVolumenMetronomo"'));
+    assert.ok(html.includes('id="modalResumenContinuo"') && html.includes('id="btnRepasarFallados"'));
+
+    const st = crearStorageMemoria();
+    const m = PianoCore.crearMotorPractica({ cancionId: 'cinco-dedos', modoMano: 'derecha', storage: st });
+    m.cambiarMetronomo({ activo: true, volumen: 60, cuentaAtras: true });
+    assert.strictEqual(m.obtenerEstado().metronomoActivo, true);
+    assert.strictEqual(m.obtenerEstado().volumenMetronomo, 60);
+    assert.strictEqual(m.obtenerEstado().cuentaAtrasActiva, true);
+
+    const pasos = m.obtenerEstado().pasos;
+    const evCont = PianoCore.crearEvaluadorContinuo(pasos, 60, { activo: false });
+    // Paso 0 (t=0s): a tiempo (delta=0.05)
+    assert.strictEqual(evCont.registrarNota(pasos[0].notas, 0.05).estado, 'a_tiempo');
+    // Paso 1 (t=1s): temprana (delta=-0.25)
+    assert.strictEqual(evCont.registrarNota(pasos[1].notas, 0.75).estado, 'temprana');
+    // Paso 2 (t=2s): tarde (delta=+0.25)
+    assert.strictEqual(evCont.registrarNota(pasos[2].notas, 2.25).estado, 'tarde');
+    // Paso 3 (t=3s) y varios del compás 2 dejados pasar → falladas
+    evCont.avanzarTiempo(10.0);
+    const res = evCont.obtenerResumen();
+    assert.strictEqual(res.aTiempo, 1);
+    assert.strictEqual(res.tempranas, 1);
+    assert.strictEqual(res.tardes, 1);
+    assert.ok(res.fallos >= 1);
+    assert.ok(res.compasesARepasar.length >= 2);
+    assert.ok(res.compasesARepasar[0].fallos >= res.compasesARepasar[1].fallos, 'Ordenado de más fallos a menos fallos');
+
+    // El botón «Repasar» activa bucle por notas en el compás más fallado
+    const peor = res.compasesARepasar[0];
+    const estLoop = m.configurarBucle({ activo: true, modo: 'notas', pasoInicio: peor.pasoInicio, pasoFin: peor.pasoFin, irAlInicio: true });
+    assert.strictEqual(estLoop.bucle.activo, true);
+    assert.strictEqual(estLoop.bucle.modo, 'notas');
+    assert.strictEqual(estLoop.bucle.pasoInicio, peor.pasoInicio);
   });
 
   console.log('\n--------------------------------------------------------------------');

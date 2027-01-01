@@ -326,48 +326,42 @@ function crearStorageMemoria() {
    * ------------------------------------------------------------------------- */
   console.log('\n4) Barra de aguante y conservación ante decaimiento acústico:');
 
-  probar('Una blanca (2 tiempos a 60 BPM = 2,0 s) tocada solo 0,25 s NO avanza y conserva ~12,5% acumulado; completada a 2,0 s SÍ avanza', function () {
+  probar('Una blanca (2 tiempos a 60 BPM = 2,0 s) en Modo espera sin castigo: toque muy breve (0,08 s) conserva progreso sin avanzar y se acepta pronto (<= 0,18 s)', function () {
     const motor = PianoCore.crearMotorPractica({
       cancionId: 'canon-pachelbel', // Evento 0 es Do3 blanca (2 tiempos)
       storage: crearStorageMemoria()
     });
-    motor.cambiarBpm(60); // 2 tiempos a 60 BPM = 2.00 s exactos
+    motor.cambiarBpm(60); // 2 tiempos a 60 BPM = 2.00 s nominales
 
     const estInicial = motor.obtenerEstado();
     assert.strictEqual(estInicial.eventoActual.tiempos, 2);
     assert.strictEqual(estInicial.duracionObjetivoSeg, 2.0);
+    assert.ok(estInicial.duracionEfectivaSeg <= 0.18, 'Modo espera sin castigo debe topar en <= 0,18 s, obtenido: ' + estInicial.duracionEfectivaSeg);
     const midiObj = estInicial.eventoActual.notas[0]; // Do3 (48)
     const umb = estInicial.umbrales;
 
-    // 1er frame estabiliza lectura (dt pequeño o primer frame), siguientes suman 0.25 s exactos:
-    // Enviamos 1 frame de 0.001 s para registrar candidato + 5 frames de 0.05 s = 0.25 s confirmados
+    // Toque muy breve de 0.08 s NO avanza y conserva progreso parcial
     motor.procesarTick({ dt: 0.0001, rms: umb.umbralAtaque * 1.8, midiMicro: midiObj, confianzaMicro: 0.92, microActivo: true });
-    for (let i = 0; i < 5; i++) {
-      motor.procesarTick({ dt: 0.05, rms: umb.umbralAtaque * 1.8, midiMicro: midiObj, confianzaMicro: 0.92, microActivo: true });
-    }
-
-    // Ahora el usuario suelta pronto (silencio durante 1.0 s)
-    for (let i = 0; i < 10; i++) {
-      motor.procesarTick({ dt: 0.1, rms: 0.0005, midiMicro: null, confianzaMicro: 0, microActivo: true });
+    motor.procesarTick({ dt: 0.08, rms: umb.umbralAtaque * 1.8, midiMicro: midiObj, confianzaMicro: 0.92, microActivo: true });
+    for (let i = 0; i < 4; i++) {
+      motor.procesarTick({ dt: 0.05, rms: 0.0005, midiMicro: null, confianzaMicro: 0, microActivo: true });
     }
 
     const estCorto = motor.obtenerEstado();
-    assert.strictEqual(estCorto.indiceEvento, 0, 'Una blanca tocada 0,25 s NO debe avanzar');
-    // Con tolerancia 75 % (2,0 s * 0,75 = 1,5 s), 0,25 s equivale a ~16,7 %
-    assert.ok(estCorto.progreso > 0.15 && estCorto.progreso < 0.19, 'Debe conservar ~16,7% acumulado (tolerancia 75%), obtenido: ' + estCorto.progreso);
+    assert.strictEqual(estCorto.indiceEvento, 0, 'Un toque muy breve (0,08 s) aún no debe avanzar');
+    assert.ok(estCorto.progreso > 0.35 && estCorto.progreso < 0.55, 'Debe conservar ~44% acumulado, obtenido: ' + estCorto.progreso);
 
-    // Ahora vuelve a tocar Do3 con decaimiento acústico (cae bajo umbralAtaque pero sigue sobre umbralCola)
+    // Completar con decaimiento acústico (0.12 s más > tope 0.18 s)
     motor.procesarTick({ dt: 0.0001, rms: umb.umbralAtaque * 1.6, midiMicro: midiObj, confianzaMicro: 0.90, microActivo: true });
-    motor.procesarTick({ dt: 0.25, rms: umb.umbralAtaque * 1.6, midiMicro: midiObj, confianzaMicro: 0.90, microActivo: true });
-    // Cola del piano: RMS cae al 50% de umbralAtaque (mayor que umbralCola = 32%) durante 1.55 s restantes
+    motor.procesarTick({ dt: 0.02, rms: umb.umbralAtaque * 1.6, midiMicro: midiObj, confianzaMicro: 0.90, microActivo: true });
     const rmsEnCola = umb.umbralAtaque * 0.50;
     assert.ok(rmsEnCola < umb.umbralAtaque && rmsEnCola > umb.umbralCola);
-    for (let i = 0; i < 31; i++) {
-      motor.procesarTick({ dt: 0.05, rms: rmsEnCola, midiMicro: midiObj, confianzaMicro: 0.85, microActivo: true });
+    for (let i = 0; i < 5; i++) {
+      motor.procesarTick({ dt: 0.04, rms: rmsEnCola, midiMicro: midiObj, confianzaMicro: 0.85, microActivo: true });
     }
 
     const estCompletado = motor.obtenerEstado();
-    assert.strictEqual(estCompletado.indiceEvento, 1, 'Al completar los 2,0 s totales SÍ debe avanzar al evento 1');
+    assert.strictEqual(estCompletado.indiceEvento, 1, 'Al superar el tope bajo sin castigo (<=0,18 s) SÍ debe avanzar');
   });
 
   /* -------------------------------------------------------------------------
