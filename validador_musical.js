@@ -56,13 +56,13 @@ function buscarObra(id) {
 let fallos = 0;
 
 console.log('====================================================================');
-console.log('  VALIDADOR MUSICAL — BIBLIOTECA PERSONAL DE PIANO (BLOQUE 1)');
+console.log('  VALIDADOR MUSICAL — BIBLIOTECA PERSONAL DE PIANO (TONALIDADES ORIGINALES)');
 console.log('====================================================================');
 
 // ---------------------------------------------------------------------------
-// SECCIÓN 1: VALIDACIÓN COMPLETA DE LAS 6 OBRAS x 3 NIVELES (18 ARREGLOS)
+// SECCIÓN 1: VALIDACIÓN COMPLETA DE LAS 6 OBRAS (NIVELES IDIOMÁTICOS REALES)
 // ---------------------------------------------------------------------------
-console.log('\n[SECCIÓN 1] Auditoría de las 6 obras x 3 niveles (18 arreglos)\n');
+console.log('\n[SECCIÓN 1] Auditoría de las 6 obras y sus niveles idiomáticos reales\n');
 
 const resArranque = Core.RESULTADO_VALIDACION_BIBLIOTECA;
 const resultado = Core.validarBibliotecaMusical(Core.CANCIONES);
@@ -83,8 +83,14 @@ if (resArranque.totalEnCuarentena > 0 || Core.CANCIONES.length !== 6) {
 
 let totalArreglosVerificados = 0;
 resultado.reportes.forEach(function (rep, idx) {
+  const obra = buscarObra(rep.obraId);
   const estadoTxt = rep.publicable ? 'APROBADA' : 'BLOQUEADA (CUARENTENA)';
-  const tonTxt = rep.tonalidad ? (rep.tonalidad.tonica + ' ' + rep.tonalidad.modo) : 'Sin tonalidad';
+  const altTxt = (rep.tonalidad && rep.tonalidad.alteracionesArmadura && rep.tonalidad.alteracionesArmadura.length)
+    ? (' [' + rep.tonalidad.alteracionesArmadura.join(', ') + ']')
+    : ' [sin alteraciones]';
+  const tonTxt = rep.tonalidad
+    ? (rep.tonalidad.tonica + ' ' + rep.tonalidad.modo + altTxt + (obra.tonalidadLibre ? ' (tradicional sin tonalidad fija)' : ' (tonalidad original)'))
+    : 'Sin tonalidad';
   const licTxt = rep.licencia ? rep.licencia.codigo : 'Sin licencia';
   const procTxt = rep.procedencia ? (rep.procedencia.obraOriginal + ' · ' + rep.procedencia.compositor) : 'Sin procedencia';
 
@@ -92,14 +98,16 @@ resultado.reportes.forEach(function (rep, idx) {
   console.log('   Tonalidad: ' + tonTxt + ' | Procedencia: ' + procTxt);
   console.log('   Licencia: ' + licTxt);
 
-  ['principiante', 'intermedio', 'experto'].forEach(function (niv) {
+  const nivelesLista = obra.nivelesDisponibles || ['principiante', 'intermedio', 'experto'];
+  nivelesLista.forEach(function (niv) {
     const r = rep.resumenPorNivel[niv];
     if (!r) return;
     totalArreglosVerificados++;
     const anaTxt = r.anacrusaTiempos > 0 ? (' · anacrusa ' + r.anacrusaTiempos + 't compensada') : '';
     const durTxt = r.duracionTexto ? (' · ~' + r.duracionTexto + ' a ' + r.bpmRecomendado + ' BPM') : '';
+    const etiqueta = (obra.niveles && obra.niveles[niv] && obra.niveles[niv].nivelEtiqueta) || Core.ETIQUETAS_NIVEL[niv];
     console.log(
-      '   - ' + Core.ETIQUETAS_NIVEL[niv].padEnd(13) + ': ' +
+      '   - ' + etiqueta.padEnd(26) + ': ' +
       r.compas + ', ' + String(r.compases).padStart(2) + ' compases (' + r.totalTiempos + 't' + durTxt + ')' +
       anaTxt + ' · ' + r.notasLineasAdicionales + ' notas con líneas adicionales verificadas'
     );
@@ -135,7 +143,7 @@ resultado.reportes.forEach(function (rep, idx) {
 
 console.log(
   'Resumen Sección 1: ' + resultado.totalPublicables + '/' + resultado.totalObras +
-  ' obras APROBADAS (' + totalArreglosVerificados + '/18 arreglos), ' +
+  ' obras APROBADAS (' + totalArreglosVerificados + ' arreglos idiomáticos verificados), ' +
   resultado.totalErrores + ' errores, ' + resultado.totalAvisos + ' avisos informativos.'
 );
 
@@ -172,10 +180,10 @@ function ejecutarPruebaDorada(numero, titulo, fnMutacion, codigosEsperados) {
   }
 }
 
-// Dorada 1: Compás 6 de Himno (Principiante) cambiado a Do3(2), Sol2(2) en vez de Sol2(4)
+// Dorada 1: Compás 6 de Himno (Principiante, Re mayor) cambiado a Re3(2), La2(2) en vez de La2(4)
 ejecutarPruebaDorada(
   1,
-  'Himno Principiante c.6 alterado a Do3(2)+Sol2(2) (incoherencia en frase repetida + >1 nota/compás)',
+  'Himno Principiante c.6 alterado a Re3(2)+La2(2) (incoherencia en frase repetida + >1 nota/compás)',
   function () {
     const copia = clonarProfundo(himnoBase);
     const izq = copia.niveles.principiante.pistas.izquierda;
@@ -183,24 +191,24 @@ ejecutarPruebaDorada(
     izq.splice(
       5,
       1,
-      { tipo: 'nota', notas: [48], tiempos: 2, figura: 'blanca', mano: 'izquierda', dedo: 2, dedos: [2] },
-      { tipo: 'nota', notas: [43], tiempos: 2, figura: 'blanca', mano: 'izquierda', dedo: 5, dedos: [5] }
+      { tipo: 'nota', notas: [50], tiempos: 2, figura: 'blanca', mano: 'izquierda', dedo: 2, dedos: [2] },
+      { tipo: 'nota', notas: [45], tiempos: 2, figura: 'blanca', mano: 'izquierda', dedo: 5, dedos: [5] }
     );
     return copia;
   },
   ['INCOHERENCIA_ARMONICA_FRASE_REPETIDA', 'MAS_DE_UNA_NOTA_POR_COMPAS_PRINCIPIANTE']
 );
 
-// Dorada 2: Cierre de Himno Principiante en Sol2+Si2 (fuera de tónica + acorde en Principiante)
+// Dorada 2: Cierre de Himno Principiante en La2+Do#3 (fuera de tónica Re)
 ejecutarPruebaDorada(
   2,
-  'Himno Principiante cerrando en Sol2+Si2 sin resolver en tónica Do',
+  'Himno Principiante cerrando en La2+Do#3 sin resolver en tónica Re',
   function () {
     const copia = clonarProfundo(himnoBase);
     const izq = copia.niveles.principiante.pistas.izquierda;
     izq[izq.length - 1] = {
       tipo: 'nota',
-      notas: [43, 47],
+      notas: [45, 49],
       tiempos: 2,
       figura: 'blanca',
       mano: 'izquierda',
@@ -209,19 +217,19 @@ ejecutarPruebaDorada(
     };
     return copia;
   },
-  ['CIERRE_FUERA_DE_TONICA_IZQ', 'ACORDE_EN_PRINCIPIANTE']
+  ['CIERRE_FUERA_DE_TONICA_IZQ']
 );
 
-// Dorada 3: Tercera (Sol2+Si2) digitada con dedos [5, 1] en Intermedio
+// Dorada 3: Tercera (La2+Do#3) digitada con dedos [5, 1] en Intermedio
 ejecutarPruebaDorada(
   3,
-  'Tercera Sol2+Si2 digitada con dedos imposibles [5, 1] en Himno Intermedio',
+  'Tercera La2+Do#3 digitada con dedos imposibles [5, 1] en Himno Intermedio',
   function () {
     const copia = clonarProfundo(himnoBase);
     const izq = copia.niveles.intermedio.pistas.izquierda;
     izq[2] = {
       tipo: 'nota',
-      notas: [43, 47],
+      notas: [45, 49],
       tiempos: 2,
       figura: 'blanca',
       mano: 'izquierda',
@@ -291,14 +299,14 @@ ejecutarPruebaDorada(
   ['SIN_PROCEDENCIA', 'LICENCIA_NO_LIBRE']
 );
 
-// Dorada 7: Nota alterada incoherente fuera de tonalidad (Fa#4 en Himno Principiante Do mayor)
+// Dorada 7: Nota alterada incoherente fuera de tonalidad (Sol#4 en Himno Principiante Re mayor)
 ejecutarPruebaDorada(
   7,
-  'Nota alterada fuera de tonalidad (Fa#4 en Himno Principiante Do mayor sin alteracionesPermitidas)',
+  'Nota alterada fuera de tonalidad (Sol#4 en Himno Principiante Re mayor sin alteracionesPermitidas)',
   function () {
     const copia = clonarProfundo(himnoBase);
-    // Compás 1 (3ª nota): cambiar Fa4 (65) a Fa#4 (66)
-    copia.niveles.principiante.pistas.derecha[2].notas = [66];
+    // Compás 1 (3ª nota): cambiar Sol4 (67) a Sol#4 (68)
+    copia.niveles.principiante.pistas.derecha[2].notas = [68];
     return copia;
   },
   ['ALTERACION_FUERA_DE_TONALIDAD']
@@ -333,9 +341,78 @@ ejecutarPruebaDorada(
   ['DESPLAZAMIENTO_MANO_SIN_MARCAR']
 );
 
+// Dorada 10: Obra clásica transportada fuera de su tonalidad original (Himno en Do mayor en vez de Re mayor)
+ejecutarPruebaDorada(
+  10,
+  'Obra clásica transportada fuera de su tonalidad original (Himno transportado de Re mayor a Do mayor)',
+  function () {
+    const copia = clonarProfundo(himnoBase);
+    copia.tonalidad = { tonica: 'Do', tonicaClase: 0, modo: 'mayor', alteracionesArmadura: [] };
+    return copia;
+  },
+  ['TONALIDAD_TRANSPORTADA']
+);
+
+// Dorada 11: Dos niveles sin diferencia real de longitud, ritmo ni textura (duplicación de Principiante en Intermedio)
+ejecutarPruebaDorada(
+  11,
+  'Nivel Intermedio sin diferencia real respecto a Principiante (misma longitud, ritmo y densidad)',
+  function () {
+    const copia = clonarProfundo(himnoBase);
+    copia.niveles.intermedio = clonarProfundo(copia.niveles.principiante);
+    copia.niveles.intermedio.nivelId = 'intermedio';
+    return copia;
+  },
+  ['NIVEL_SIN_DIFERENCIA_REAL']
+);
+
+// Dorada 12: Patrón mecánico de engorde 1->2->3 sobre melodía y longitud idénticas (fórmula genérica prohibida)
+ejecutarPruebaDorada(
+  12,
+  'Patrón mecánico de engorde 1->2->3 (melodía idéntica y misma duración con izquierda 1->2->3 notas)',
+  function () {
+    const copia = clonarProfundo(himnoBase);
+    // Construye Intermedio y Experto copiando la misma melodía y longitud de Principiante, solo engordando izquierda 1->2->3
+    const baseP = copia.niveles.principiante;
+    const inter = clonarProfundo(baseP);
+    inter.nivelId = 'intermedio';
+    inter.pistas.izquierda = baseP.pistas.izquierda.map(function (ev) {
+      const m = ev.notas[0];
+      return {
+        tipo: 'nota',
+        notas: [m, m + 7],
+        tiempos: ev.tiempos,
+        figura: ev.figura,
+        mano: 'izquierda',
+        dedo: 5,
+        dedos: [5, 1]
+      };
+    });
+    const exp = clonarProfundo(baseP);
+    exp.nivelId = 'experto';
+    exp.pistas.izquierda = baseP.pistas.izquierda.map(function (ev) {
+      const m = ev.notas[0];
+      const tercera = (m % 12 === 2) ? (m + 4) : (m + 4);
+      return {
+        tipo: 'nota',
+        notas: [m, tercera, m + 7],
+        tiempos: ev.tiempos,
+        figura: ev.figura,
+        mano: 'izquierda',
+        dedo: 5,
+        dedos: [5, 3, 1]
+      };
+    });
+    copia.niveles.intermedio = inter;
+    copia.niveles.experto = exp;
+    return copia;
+  },
+  ['PATRON_ENGORDE_1_2_3']
+);
+
 console.log('\n====================================================================');
 if (fallos === 0) {
-  console.log('RESULTADO FINAL: 100 % EN VERDE — 6/6 obras (18/18 arreglos) + 9/9 pruebas doradas negativas.');
+  console.log('RESULTADO FINAL: 100 % EN VERDE — 6/6 obras (' + totalArreglosVerificados + ' arreglos idiomáticos) + 12/12 pruebas doradas negativas.');
   process.exit(0);
 } else {
   console.error('RESULTADO FINAL: ' + fallos + ' fallo(s) detectado(s).');

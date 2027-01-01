@@ -1,68 +1,64 @@
 # Reglas de Arreglos Musicales y Validación — Piano en Español
 
-Este documento define las normas estrictas de calidad musical, pedagógica y legal que deben cumplir todas las obras de la biblioteca (las 6 obras actuales × 3 niveles = 18 arreglos) y cualquier obra futura que se importe en la Fase 3 (por ejemplo desde MusicXML).
+Este documento define las normas estrictas de calidad musical, pedagógica y legal que deben cumplir todas las obras de la biblioteca (las 6 obras actuales con sus niveles idiomáticos reales = 15 arreglos) y cualquier obra futura que se importe en la Fase 3 (por ejemplo desde MusicXML).
 
 ---
 
-## 1. Reglas de arreglo por nivel
+## 1. Tonalidad original y armadura (sin transporte arbitrario)
 
-### Principiante
-- **Melodía (mano derecha):** intacta respecto a la obra original, sin alterar notas ni recortar duraciones con silencios artificiales.
-- **Armonía (mano izquierda):** **exactamente una nota por compás** siguiendo la armonía real de la obra, sin acordes simultáneos.
-  - **Única excepción permitida:** cadencia final auténtica (`V → I` o `I → V` previa a la resolución final, p. ej. `Sol2 → Do3` en el compás 8 del *Himno de la Alegría* o `Do3 → Sol2` en el compás 7 de *Cumpleaños feliz*), siempre documentada explícitamente en `excepcionesArmonicas` y con máximo 2 notas en ese compás.
-- **Posición de cinco dedos y detección algorítmica de desplazamientos (`DESPLAZAMIENTO_MANO_SIN_MARCAR`):** cada mano se mantiene en una ventana activa de 5 grados diatónicos (`maxGrado - minGrado <= 4`) siempre que la obra lo permita (*Ejercicio de cinco dedos* e *Himno de la Alegría* no requieren desplazamiento). Cuando la melodía o el bajo original exceden los 5 grados (*Estrellita*, *Cumpleaños feliz*, *Para Elisa* y *Canon*) sin simplificar la melodía, el validador recorre cronológicamente cada mano y **exige** (error bloqueante `DESPLAZAMIENTO_MANO_SIN_MARCAR`) una entrada estructurada en `cambiosPosicion` para ese compás y tiempo exacto (`{ compas, tiempoInicio, mano, notaDestinoMidi, notaDestinoNombre, rangoNuevo: [midiMin, midiMax], mensaje }`), reiniciando la ventana de 5 dedos tras cada desplazamiento y habilitando el aviso anticipado (1–2 notas antes) en la práctica.
-
-### Intermedio
-- **Armonía (mano izquierda):** quintas justas o acordes sencillos de **2 notas** en blancas (o pulso tradicional característico documentado, como patrón de vals en `3/4` o blancas con puntillo en `3/4`), respetando siempre la armonía real.
-- **Digitación:** prohibidas las digitaciones anatómicamente imposibles y prohibido tocar **terceras** (3–4 semitonos) con dedos `5` y `1`.
-
-### Experto
-- **Armonía y textura:** tríadas completas de 3 notas (`5–3–1`) y arpegios clásicos reales cuando la obra lo pida (p. ej. `La2–Mi3–La3` con `5–2–1` en *Para Elisa*, bajo Alberti `5–1–3–1` en *Estrellita*, arpegios canónicos `5–2–1–2` en *Canon*), con digitación pianística real y verificada.
+- **Obras clásicas en su tonalidad original (`TONALIDAD_TRANSPORTADA`):** toda obra clásica con tonalidad original definida se mantiene en su tonalidad auténtica y **no se transporta a Do mayor**:
+  - *Himno de la Alegría* (Beethoven): **Re mayor** (`Fa#`, `Do#` en armadura).
+  - *Canon en Re mayor* (Pachelbel): **Re mayor** (`Fa#`, `Do#` en armadura).
+  - *Para Elisa* (Beethoven): **La menor** (armadura vacía + alteraciones características `Re#` y `Sol#` declaradas en `alteracionesPermitidas`).
+- **Obras tradicionales sin tonalidad fija (`NOTA_TONALIDAD_FALTANTE`):** las obras tradicionales (*Ejercicio de cinco dedos*, *Estrellita*, *Cumpleaños feliz*) deben declarar `tonalidadLibre: true` y `notaTonalidad` explícita (p. ej. `«Obra tradicional sin tonalidad fija; arreglada en Do mayor»`).
+- **Armadura coherente (`ARMADURA_INCOHERENTE`):** `tonalidad.alteracionesArmadura` debe coincidir exactamente con la armadura estándar de esa tonalidad y se dibuja vectorialmente en Clave de Sol, Clave de Fa y portadas (suprimiendo sostenidos accidentales redundantes delante de notas ya cubiertas por la armadura).
 
 ---
 
-## 2. Compases, anacrusa y sincronización entre manos
+## 2. Niveles idiomáticos reales y número de niveles por obra
+
+**Regla fundamental:** queda **prohibida** la fórmula mecánica de «engordar» la mano izquierda (`1 nota → 2 notas → 3 notas`) sobre la misma melodía y longitud (`PATRON_ENGORDE_1_2_3`). Cada obra declara únicamente los niveles que tienen sentido musical real (`nivelesDisponibles`):
+
+- **Obras con 2 etapas / niveles:**
+  - *Ejercicio de cinco dedos:* `Etapa 1 · Posición base` y `Etapa 2 · Independencia` (sin etiqueta «Experto»; añade movimiento contrario, corcheas y patrón Alberti).
+  - *Estrellita:* `Principiante` (tema tradicional A–B–A + bajo en blancas) e `Intermedio` (variación mozartiana en corcheas + acompañamiento Alberti en corcheas).
+  - *Cumpleaños feliz:* `Principiante` (bajo sencillo en `3/4` con anacrusa compensada) e `Intermedio` (acompañamiento idiomático de vals `3/4` + cierre a dos voces).
+- **Obras con 3 niveles reales:**
+  - *Himno de la Alegría (Re mayor):* `Principiante` (8 c., 5 dedos, 1 nota/compás), `Intermedio` (16 c., añade sección B + acordes en bloque en Re mayor), `Experto` (16 c., melodía armonizada en terceras/sextas + tríadas en bloque y bajo marchando en sección B).
+  - *Para Elisa (La menor):* `Principiante` (8 c., apoyos de bajo), `Intermedio` (8 c., **arpegios idiomáticos de Beethoven en corcheas** `La2–Mi3–La3`, `Mi2–Mi3–Sol#3`), `Experto` (12 c., añade sección B de transición a Do mayor con arpegios completos).
+  - *Canon en Re mayor:* `Principiante` (9 c., bajo fundamental auténtico `Re–La–Si–Fa#–Sol–Re–Sol–La→Re` + melodía lírica), `Intermedio` (9 c., puntillos/corcheas + Alberti/arpegios en Re mayor), `Experto` (9 c., variación barroca en corcheas/semicorcheas + arpegios amplios de octava y cierre en tríada).
+
+### Criterios por nivel
+- **Principiante:** melodía intacta; puede incluir acordes cómodos de dos notas si la armonía y la digitación lo permiten (sin bloqueo por número fijo de notas). Mano izquierda con **1 evento por compás** (salvo cadencia final auténtica `V → I` o `I → V` documentada en `excepcionesArmonicas`); ventana activa de 5 dedos verificada algorítmicamente (`DESPLAZAMIENTO_MANO_SIN_MARCAR`) con avisos anticipados en `cambiosPosicion`.
+- **Intermedio y Experto:** **sin reglas rígidas de número de notas por acorde** (un nivel avanzado puede tener 1 nota por mano con mayor subdivisión, arpegios, independencia o extensión estructural). El validador no exige ningún número de notas por nivel: exige una **diferencia musical real** entre niveles consecutivos (`NIVEL_SIN_DIFERENCIA_REAL`: longitud, densidad rítmica, subdivisión, arpegios/Alberti, armonización melódica o textura de acompañamiento) y bloquea el engorde mecánico `1→2→3` (`PATRON_ENGORDE_1_2_3`).
+
+---
+
+## 3. Compases, anacrusa y sincronización entre manos
 
 1. **Sincronización exacta:** la suma total de tiempos de la mano derecha y de la mano izquierda debe ser idéntica (`|totalDer - totalIzq| < 0,0001`).
-2. **Suma exacta por compás:** cada compás completo suma exactamente los tiempos de la indicación de compás (`4/4` = 4 tiempos, `3/4` = 3 tiempos, `2/4` = 2 tiempos), y ningún evento cruza una barra divisoria de compás.
-3. **Anacrusa y compensación obligatoria:** cuando una obra comienza en anacrusa (`anacrusaTiempos > 0`, p. ej. *Cumpleaños feliz* y *Para Elisa*), la anacrusa ocupa el **compás 0** (antes de la 1.ª barra divisoria, donde aparece el número de compás `1`), y el **último compás se compensa** de forma que `anacrusaTiempos + duracionUltimoCompas === tiemposPorCompas` (p. ej. `1 + 2 = 3` en `3/4`).
-4. **Figuras estándar:** todas las notas y silencios emplean duraciones reales reconocidas (`4`, `3`, `2`, `1.5`, `1`, `0.75`, `0.5`, `0.25` tiempos).
+2. **Suma exacta por compás:** cada compás completo suma exactamente los tiempos de la indicación de compás (`4/4` = 4t, `3/4` = 3t, `2/4` = 2t), y ningún evento cruza una barra divisoria.
+3. **Anacrusa y compensación obligatoria:** cuando `anacrusaTiempos > 0` (*Cumpleaños feliz* y *Para Elisa*), la anacrusa ocupa el **compás 0** y el **último compás se compensa** (`anacrusaTiempos + duracionUltimoCompas === tiemposPorCompas`).
+4. **Figuras estándar:** duraciones reales reconocidas (`4`, `3`, `2`, `1.5`, `1`, `0.75`, `0.5`, `0.25` tiempos).
 
 ---
 
-## 3. Coherencia armónica y cierre en tónica
+## 4. Coherencia armónica, tonalidad y cierre en tónica
 
-1. **Coherencia en frases repetidas:** cuando dos compases completos tienen exactamente la misma melodía en la mano derecha, la mano izquierda debe mantener una armonía coherente. Cualquier variación intencionada (como una semicadencia en dominante `V` frente a una cadencia conclusiva `V → I`) debe declararse en `excepcionesArmonicas` con su compás y motivo musical.
-2. **Cierre en tónica:** salvo que exista una `cadenciaFinalIntencionada` documentada explícitamente, toda obra y nivel debe resolver al final sobre la tónica de su `tonalidad`:
-   - La nota más grave del último evento real de la mano izquierda debe ser la fundamental de la tónica.
-   - El último evento real de la mano derecha debe pertenecer a la tríada de tónica (fundamental, 3.ª o 5.ª).
-
-3. **Pertenencia a tonalidad y alteraciones permitidas (`ALTERACION_FUERA_DE_TONALIDAD`):** toda nota de ambas manos y de los 3 niveles debe pertenecer a la escala diatónica de `obra.tonalidad` (`mayor`: `[0,2,4,5,7,9,11]`, `menor`: `[0,2,3,5,7,8,10]` desplazada por `tonicaClase`), o figurar explícitamente en `alteracionesPermitidas` (p. ej. `[3, 8]` en *Para Elisa* para `Re#` y `Sol#` de Beethoven; `[]` en las 5 obras en Do mayor) o en `excepcionesArmonicas` para ese compás. Cualquier nota cromática no declarada bloquea la obra en cuarentena.
+1. **Coherencia en frases repetidas:** compases completos con idéntica melodía mantienen armonía coherente en la izquierda salvo excepción declarada en `excepcionesArmonicas`.
+2. **Cierre en tónica:** salvo `cadenciaFinalIntencionada`, la nota más grave del último evento real de izquierda es la fundamental de la tónica y el último evento de derecha pertenece a la tríada de tónica.
+3. **Pertenencia a tonalidad (`ALTERACION_FUERA_DE_TONALIDAD`):** toda nota debe pertenecer a la escala diatónica de `obra.tonalidad` o figurar explícitamente en `alteracionesPermitidas` / `excepcionesArmonicas`.
 
 ---
 
-## 4. Digitación pianística plausible
+## 5. Digitación pianística plausible
 
-- Todo evento de nota debe declarar exactamente tantos dedos (`1` a `5`) como notas simultáneas contenga.
-- **Sin dedos duplicados:** en un acorde simultáneo jamás puede repetirse el mismo dedo (p. ej. `[3, 3]` es error bloqueante).
-- **Orden anatómico:** ordenando las notas de grave a aguda, los dedos de la mano izquierda son estrictamente decrecientes (`5 > 3 > 1`) y los de la mano derecha estrictamente crecientes (`1 < 3 < 5`).
-- **Regla anti-tercera 5–1:** prohibido asignar los dedos `5` y `1` a un intervalo simultáneo de `<= 4` semitonos (segunda o tercera).
-- **Alcance físico:** prohibidos acordes simultáneos con apertura `> 14` semitonos entre dedos `1` y `5`, o `> 8` semitonos entre dedos contiguos sin pulgar (`2–3`, `3–4`, `4–5`), así como saltos `> 14` semitonos entre notas consecutivas sin cambio de posición documentado.
+- Tantos dedos (`1`–`5`) como notas simultáneas; sin dedos duplicados en acordes (`DEDO_DUPLICADO_ACORDE`); orden anatómico (izq. decreciente `5 > 3 > 1`, der. creciente `1 < 3 < 5`); prohibidas terceras con `5` y `1` (`TERCERA_CON_DEDOS_5_Y_1`); alcance máximo `<= 14` semitonos por acorde y `<= 8` entre dedos contiguos sin pulgar; saltos `> 14` semitonos solo con cambio de posición documentado.
 
 ---
 
-## 5. Grafía musical y notación en español
+## 6. Grafía musical, procedencia libre y cuarentena (Fase 3)
 
-- **Notación:** 100 % en español (`Do`, `Do#`, `Re`, `Re#`, `Mi`, `Fa`, `Fa#`, `Sol`, `Sol#`, `La`, `La#`, `Si` con octava).
-- **Líneas adicionales verificadas:**
-  - Clave de Sol (líneas `Mi4` a `Fa5`): toda nota `<= Do4` o `>= La5` lleva todas sus líneas adicionales exactas.
-  - Clave de Fa (líneas `Sol2` a `La3`): toda nota `<= Mi2` o `>= Do4` lleva todas sus líneas adicionales exactas.
-- **Silencios con grafía real:** silencio de compás completo/redonda colgado bajo la 4.ª línea, silencio de blanca apoyado sobre la 3.ª línea, silencio de negra caligráfico relleno, silencios de corchea y semicorchea con cabeza en gota y banderas curvas.
-
----
-
-## 6. Procedencia, licencia libre y cuarentena (Fase 3)
-
-- **Procedencia y licencia obligatorias:** cada obra debe declarar `procedencia` (`tipo`, `obraOriginal`, `compositor`, `fuente`) y `licencia` con `libre: true`, `verificada: true`, `comercial: false` y un código de licencia libre reconocida (`Dominio Público`, `Public Domain`, `CC0`, `CC-BY`, `Creative Commons`).
-- **Bloqueo anti-marcas propietarias (`PROCEDENCIA_O_LICENCIA_PROPIETARIA`):** el validador rechaza automáticamente en cuarentena cualquier obra cuya procedencia o licencia mencione plataformas/editoriales comerciales o avisos de derechos reservados (`flowkey`, `simply piano`, `yousician`, `musicnotes`, `sheetmusicplus`, `hal leonard`, `all rights reserved`, `todos los derechos`, `copyright`, `©`, `Pro`), incluso si los booleanos `libre` / `comercial` fueron alterados.
-- **Flujo de cuarentena (Fase 3):** cualquier obra futura (p. ej. importada desde MusicXML) pasa por `PianoCore.prepararObraEnCuarentena(obra)` → `PianoCore.validarObraMusical(obra)`. Si existe **un solo error bloqueante**, la obra queda en estado `'cuarentena'` (`publicable: false`) y el validador de biblioteca (`validarBibliotecaMusical`) bloquea automáticamente su publicación hasta corregir todos los fallos.
+- **Notación:** 100 % en español (`Do`, `Do#`, `Re`, `Re#`, `Mi`, `Fa`, `Fa#`, `Sol`, `Sol#`, `La`, `La#`, `Si` con octava), líneas adicionales exactas en ambas claves y silencios vectoriales reales.
+- **Procedencia y licencia libre obligatorias:** `procedencia` completa y `licencia` libre verificada (`Dominio Público`, `Public Domain`, `CC0`, `CC-BY`, `Creative Commons`), con bloqueo automático anti-marcas propietarias (`PROCEDENCIA_O_LICENCIA_PROPIETARIA`).
+- **Cuarentena (Fase 3):** cualquier obra importada pasa por `PianoCore.prepararObraEnCuarentena(obra)` → `PianoCore.validarObraMusical(obra)`; un solo error bloqueante impide su publicación en biblioteca.

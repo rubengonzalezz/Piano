@@ -40,10 +40,10 @@ tokens:
     card_padding: "16px"
     grid_gap: "16px"
   practice_layout_844x390:
-    header: "38px (~9.7%)"
-    score_card: "40% (~156px)"
-    central_info_strip: "34px (~8.7%)"
-    keyboard_map: "40% (~156px)"
+    header: "31px (~8%)"
+    score_card: "38% (~148px)"
+    central_info_strip: "24px (~6%, integrada en el borde inferior de la partitura)"
+    keyboard_map: "46% (~182px)"
 ---
 
 # DESIGN.md — Piano (Sala de práctica nocturna)
