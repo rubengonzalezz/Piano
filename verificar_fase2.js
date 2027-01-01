@@ -1914,10 +1914,11 @@ function crearMiniDomDesdeHtml(html) {
     }
     flushRaf();
     // Forzar convergencia tras animación suave
-    for (let f = 0; f < 30; f++) flushRaf();
-    // Al final (c.8), la partitura se alinea al inicio de la página de compases completos que contiene c.8 (sin compases partidos)
+    for (let f = 0; f < 40; f++) flushRaf();
+    // En partitura continua al final (c.8), translate3d se mantiene <= 0 sin clipPath de paginación
     const txFin = parseFloat((String(envPartH.style.transform || '').match(/translate3d\((-?[\d.]+)px/) || [0, '0'])[1]);
     assert.ok(txFin <= 0, 'Al final (c.8) translate3d debe ser <= 0 (txFin=' + txFin + ')');
+    assert.strictEqual(envPartH.style.clipPath || '', '', 'En partitura continua no se usa clipPath de paginación');
     const leftCursorFin = parseFloat(cursorH.style.left);
     assert.ok(leftCursorFin > 60 && leftCursorFin <= areaPart.clientWidth - 10,
       'Al final, el cursor debe permanecer dentro de la ventana visible (' + leftCursorFin + 'px)');
@@ -2502,34 +2503,34 @@ function crearMiniDomDesdeHtml(html) {
     assert.ok(mProg.obtenerResumenCanciones().find(function (r) { return r.id === 'cinco-dedos'; }).porcentaje > 0, 'Completar una nota tocando SÍ sube el porcentaje real (>0%)');
   });
 
-    // 19. Ventana de acorde persistente de 900 ms (táctil secuencial con soltado intermedio + expiración + micrófono)
-  probar('F2.19 — Ventana de acorde 900 ms: parcial persistente «Re3 ✓ · falta Fa#4» al soltar primera tecla, completa nota a nota y expira tras >900 ms', function () {
-    assert.strictEqual(PianoCore.VENTANA_ACORDE_MS, 900);
+    // 19. Parcial de acorde persistente (NO caduca a los 900 ms; solo se limpia al completar o cambiar de paso)
+  probar('F2.19 — Parcial de acorde persistente: «Re3 ✓ · falta Fa#4» no caduca tras >3 s, completa nota a nota y se limpia al cambiar de paso', function () {
+    assert.strictEqual(PianoCore.ACORDE_PARCIAL_PERSISTENTE, true);
     const mAc = PianoCore.crearMotorPractica({ cancionId: 'himno-alegria', modoMano: 'ambas', storage: crearStorageMemoria() });
     mAc.cambiarBpm(60); // paso 0 = [Re3 (50), Fa#4 (66)]
 
-    // Pulsar Re3 y soltarla
+    // Pulsar Re3, soltarla y esperar 3,2 s (> 900 ms antiguos)
     mAc.procesarTick({ dt: 0.05, notasTactiles: [50], microActivo: false });
-    mAc.procesarTick({ dt: 0.25, notasTactiles: [], microActivo: false });
+    mAc.procesarTick({ dt: 3.20, notasTactiles: [], microActivo: false });
     let est = mAc.obtenerEstado();
-    assert.strictEqual(est.acordeParcial.activo, true, 'El parcial debe seguir activo tras soltar Re3');
+    assert.strictEqual(est.acordeParcial.activo, true, 'El parcial debe seguir activo tras soltar Re3 y esperar >3 s');
     assert.strictEqual(est.acordeParcial.mensaje, 'Re3 ✓ · falta Fa#4');
     assert.strictEqual(est.feedbackPractica.tipo, 'neutro', 'No debe sobreescribir con solto_pronto mientras el acorde parcial esté abierto');
 
-    // Completar con Fa#4 dentro de 900 ms (t = 0.55 s) y sostenerla su duración efectiva
+    // Completar con Fa#4 tras >3 s y sostenerla su duración efectiva
     for (let k = 0; k < 18; k++) {
       mAc.procesarTick({ dt: 0.05, notasTactiles: [66], microActivo: false });
     }
-    assert.strictEqual(mAc.obtenerEstado().indiceEvento, 1, 'Tocar Re3 y luego Fa#4 dentro de 900 ms debe completar el acorde y avanzar');
+    assert.strictEqual(mAc.obtenerEstado().indiceEvento, 1, 'Tocar Re3 y luego Fa#4 tras esperar debe completar el acorde y avanzar');
+    assert.strictEqual(mAc.obtenerEstado().acordeParcial.activo, false, 'Al completar el acorde el parcial se limpia');
 
-    // Expiración > 900 ms desde la 1.ª nota correcta
-    const mExp = PianoCore.crearMotorPractica({ cancionId: 'himno-alegria', modoMano: 'ambas', storage: crearStorageMemoria() });
-    mExp.cambiarBpm(60);
-    mExp.procesarTick({ dt: 0.05, notasTactiles: [50], microActivo: false });
-    mExp.procesarTick({ dt: 0.95, notasTactiles: [], microActivo: false });
-    est = mExp.obtenerEstado();
-    assert.strictEqual(est.acordeParcial.activo, false, 'Tras >900 ms desde la primera nota correcta debe expirar el parcial');
-    assert.strictEqual(est.indiceEvento, 0);
+    // Cambiar de paso debe limpiar cualquier parcial pendiente
+    const mPaso = PianoCore.crearMotorPractica({ cancionId: 'himno-alegria', modoMano: 'ambas', storage: crearStorageMemoria() });
+    mPaso.cambiarBpm(60);
+    mPaso.procesarTick({ dt: 0.05, notasTactiles: [50], microActivo: false });
+    assert.strictEqual(mPaso.obtenerEstado().acordeParcial.activo, true);
+    mPaso.irAEvento(1);
+    assert.strictEqual(mPaso.obtenerEstado().acordeParcial.activo, false, 'Cambiar de paso debe limpiar el parcial');
   });
 
   // 20. Mano dibujada sobre tecla exacta (incluidas negras), sin duplicar dedo activo y ocultando inactivos en arpegios
@@ -2562,18 +2563,19 @@ function crearMiniDomDesdeHtml(html) {
     assert.strictEqual(postArp.dedos.filter(function (d) { return !d.oculto; }).length, 1, 'En arpegios debe ocultar dedos no implicados');
   });
 
-  // 21. Integridad musical de las 6 obras corregidas: suma de compases, Cumpleaños sin solape, Para Elisa 3t final, Canon y Estrellita
-  probar('F2.21 — Suma de compases por mano y nivel, Cumpleaños sin solape, Para Elisa compás final 3t sin 5→5, Canon con bajo en blancas y Estrellita coherente', function () {
+  // 21. Integridad musical de las 6 obras corregidas: suma de compases, Cumpleaños sin solape, Para Elisa 3/8 (1,5t final), Canon y Estrellita
+  probar('F2.21 — Suma de compases por mano y nivel, Cumpleaños sin solape, Para Elisa 3/8 (final 1,5t y octavas exactas), Canon con bajo en blancas y Estrellita coherente', function () {
     for (const c of PianoCore.CANCIONES) {
       for (const niv of c.nivelesDisponibles) {
         const arr = PianoCore.obtenerArregloCancion(c, niv);
-        const tpc = Number(arr.compas.split('/')[0]);
+        const partes = arr.compas.split('/').map(Number);
+        const tpc = partes[0] * (4 / partes[1]);
         const ana = arr.anacrusaTiempos || 0;
         const totD = arr.pistas.derecha.reduce(function (s, e) { return s + e.tiempos; }, 0);
         const totI = arr.pistas.izquierda.reduce(function (s, e) { return s + e.tiempos; }, 0);
         assert.ok(Math.abs(totD - totI) < 1e-4, 'Suma igual entre manos en ' + c.id + ':' + niv);
         if (arr.compasFinalCompleto) {
-          assert.strictEqual(Math.round(totD - ana), arr.totalCompases * tpc, 'Compás final completo en ' + c.id + ':' + niv);
+          assert.ok(Math.abs((totD - ana) - arr.totalCompases * tpc) < 1e-4, 'Compás final completo en ' + c.id + ':' + niv);
         }
       }
     }
@@ -2587,10 +2589,20 @@ function crearMiniDomDesdeHtml(html) {
       assert.ok(minDer >= 67 && maxIzq <= 55 && minDer > maxIzq, 'Cumpleaños ' + niv + ' sin solapamiento: minDer=' + minDer + ' maxIzq=' + maxIzq);
     }
 
-    // Para Elisa: compás final 3t y sin 5→5 en c.3→c.4
-    const elisaP = PianoCore.obtenerArregloCancion(PianoCore.obtenerCancionPorId('para-elisa'), 'principiante');
-    assert.strictEqual(elisaP.pistas.derecha[elisaP.pistas.derecha.length - 1].tiempos, 3);
-    assert.strictEqual(elisaP.pistas.izquierda[elisaP.pistas.izquierda.length - 1].tiempos, 3);
+    // Para Elisa: compás original 3/8, anacrusa 0.5t, compás final 1.5t y nombres con octavas (Mi5, Re#5)
+    const elisa = PianoCore.obtenerCancionPorId('para-elisa');
+    for (const niv of elisa.nivelesDisponibles) {
+      const arrE = PianoCore.obtenerArregloCancion(elisa, niv);
+      assert.strictEqual(arrE.compas, '3/8', 'Para Elisa ' + niv + ' debe estar en 3/8');
+      assert.strictEqual(arrE.anacrusaTiempos, 0.5, 'Para Elisa ' + niv + ' anacrusa 0.5t');
+      assert.strictEqual(arrE.pistas.derecha[arrE.pistas.derecha.length - 1].tiempos, 1.5);
+      const tpcE = 1.5;
+      const totE = arrE.pistas.izquierda.reduce(function (s, e) { return s + e.tiempos; }, 0);
+      assert.ok(Math.abs((totE - arrE.anacrusaTiempos) % tpcE) < 1e-4, 'Compás final completo (1.5t) en Para Elisa ' + niv + ' izquierda');
+    }
+    const gElisaOct = PianoCore.calcularGeometriaPartitura(PianoCore.obtenerArregloCancion(elisa, 'principiante'));
+    assert.strictEqual(gElisaOct.notasSol[0].nombreCorto, 'Mi5', 'Para Elisa debe mostrar octava en Mi5');
+    assert.strictEqual(gElisaOct.notasSol[1].nombreCorto, 'Re#5', 'Para Elisa debe mostrar octava en Re#5');
 
     // Canon Principiante: tema reconocible de Violín I y bajo cambiando a mitad de compás (2 blancas en c.1)
     const canonP = PianoCore.obtenerArregloCancion(PianoCore.obtenerCancionPorId('canon-pachelbel'), 'principiante');
@@ -2606,7 +2618,8 @@ function crearMiniDomDesdeHtml(html) {
         const arr = PianoCore.obtenerArregloCancion(c, niv);
         const svg = PianoCore.generarPortadaNotacionSvg(c, niv);
         assert.ok(svg.includes('class="clave-sol-portada"'), 'Falta Clave de Sol en portada ' + c.id + ':' + niv);
-        const tpc = Number(arr.compas.split('/')[0]);
+        const partes = arr.compas.split('/').map(Number);
+        const tpc = partes[0] * (4 / partes[1]);
         const ana = arr.anacrusaTiempos || 0;
         let t = 0;
         let esperadas = 0;
@@ -2645,6 +2658,64 @@ function crearMiniDomDesdeHtml(html) {
     mSol.procesarTick({ dt: 0.25, notasTactiles: [], microActivo: false });
     const fbMsg = mSol.obtenerEstado().feedbackPractica.mensaje;
     assert.ok(/aguanta ~\d,\d s/.test(fbMsg), 'Feedback de soltar pronto debe mostrar tiempo concreto: ' + fbMsg);
+  });
+
+  // 24. Zoom real en móvil horizontal 844×390 (15–18 blancas, >=44 px, minimapa 10–12 px, recuperación de alto con 1 mano)
+  probar('F2.24 — Zoom real móvil horizontal 844×390: 15–18 blancas (>=44 px), minimapa 11 px y recuperación de alto con 1 mano', function () {
+    for (const zona of [10, 16, 20, 28, 36]) {
+      const ancho = PianoCore.calcularAnchoZoomPiano88(844, zona);
+      const geom = PianoCore.calcularGeometriaPiano88(ancho);
+      const blancasVisibles = 844 / geom.anchoBlanca;
+      assert.ok(geom.anchoBlanca >= 44, 'Tecla blanca debe medir >=44 px en 844px (zona=' + zona + ', obtuvo ' + geom.anchoBlanca.toFixed(1) + ' px)');
+      assert.ok(blancasVisibles >= 14.9 && blancasVisibles <= 18.2, 'Deben caber 15–18 teclas blancas (obtuvo ' + blancasVisibles.toFixed(1) + ')');
+    }
+    assert.ok(/\.minimapa-88\s*\{[\s\S]*?height:\s*1[012]px/i.test(html), '#minimapa88 debe ser una tira fina de 10–12 px');
+    assert.ok(/#vista-practica\[data-mano="derecha"\]\s+\.mitad-partitura/i.test(html), 'En 1 mano debe encoger .mitad-partitura para recuperar espacio para el teclado');
+  });
+
+  // 25. Sostenido de cortesía «Recordatorio ♯» (1.ª alterada por compás, activo por defecto en Principiante, OFF en Intermedio)
+  probar('F2.25 — Sostenido de cortesía «Recordatorio ♯»: solo 1.ª alterada por compás, ON en Principiante, OFF en Intermedio y armadura/etiqueta intactas', function () {
+    assert.ok(html.includes('id="chkRecordatorioSostenido"') && html.includes('Recordatorio ♯'));
+    const himnoP = PianoCore.obtenerArregloCancion(PianoCore.obtenerCancionPorId('himno-alegria'), 'principiante');
+    const gH = PianoCore.calcularGeometriaPartitura(himnoP);
+    const faComp1 = gH.notasSol.filter(function (n) { return n.tipo === 'nota' && n.compasReal === 1 && n.midi === 66; });
+    assert.strictEqual(faComp1.length, 2, 'Compás 1 de Himno tiene 2 Fa#4');
+    assert.strictEqual(faComp1[0].notasDetalle[0].esSostenidoCortesia, true, 'El 1.er Fa#4 de c.1 debe llevar sostenido de cortesía');
+    assert.strictEqual(faComp1[1].notasDetalle[0].esSostenidoCortesia, false, 'El 2.º Fa#4 de c.1 NO debe repetir el sostenido de cortesía');
+    assert.strictEqual(faComp1[0].nombreCorto, 'Fa#4', 'La etiqueta Fa#4 se conserva');
+
+    const mRec = PianoCore.crearMotorPractica({ cancionId: 'himno-alegria', storage: crearStorageMemoria() });
+    assert.strictEqual(mRec.obtenerEstado().mostrarRecordatorioSostenido, true, 'En Principiante «Recordatorio ♯» viene activado por defecto');
+    mRec.cambiarMostrarRecordatorioSostenido(false);
+    assert.strictEqual(mRec.obtenerEstado().mostrarRecordatorioSostenido, false, 'Interruptor permite desactivar «Recordatorio ♯»');
+    mRec.cambiarNivel('intermedio');
+    assert.strictEqual(mRec.obtenerEstado().mostrarRecordatorioSostenido, false, 'En Intermedio «Recordatorio ♯» viene desactivado por defecto');
+  });
+
+  // 26. Partitura continua sin saltos de paginación + máscara opaca en claves + >=2 compases de anticipación
+  probar('F2.26 — Partitura continua sin paginación: máscara opaca en claves, ancla 35–40% y sin clipPath', function () {
+    assert.ok(html.includes('mascara-claves-opaca'), 'La cabecera fija de claves debe tener máscara opaca');
+    assert.ok(/xCursorBase\s*=\s*Math\.round\(anchoArea\s*\*\s*0\.37\)/.test(html), 'Nota actual anclada al 37% (rango 35–40%)');
+    assert.ok(!/while\s*\(inicioPag\s*</.test(html), 'No debe existir paginación por saltos de compás');
+  });
+
+  // 27. PWA instalable, procedencia visible dentro de la obra, sin pausa duplicada en Escuchar y popover seguro en 844×390
+  probar('F2.27 — PWA (manifest + iconos + Apple meta + guía), procedencia visible en obra, sin pausa duplicada al escuchar y ajustes sin recorte', function () {
+    const manifestPath = path.join(__dirname, 'manifest.webmanifest');
+    assert.ok(fs.existsSync(manifestPath), 'Debe existir manifest.webmanifest');
+    const man = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    assert.strictEqual(man.display, 'standalone');
+    assert.strictEqual(man.orientation, 'landscape');
+    assert.strictEqual(man.theme_color, '#12100E');
+    assert.ok(fs.existsSync(path.join(__dirname, 'icon-192.png')), 'Debe existir icon-192.png');
+    assert.ok(fs.existsSync(path.join(__dirname, 'icon-512.png')), 'Debe existir icon-512.png');
+    assert.ok(/rel="manifest"\s+href="manifest\.webmanifest"/i.test(html));
+    assert.ok(/rel="apple-touch-icon"/i.test(html));
+    assert.ok(/viewport-fit=cover/i.test(html));
+    assert.ok(html.includes('Añadir a pantalla de inicio'), 'La guía previa debe explicar cómo añadir a pantalla de inicio');
+    assert.ok(html.includes('id="barraProcedenciaObra"') && html.includes('id="bloqueProcedenciaNivel"'), 'Procedencia visible dentro de la obra');
+    assert.ok(/#vista-practica\[data-escuchando="1"\]\s+#controlesIzquierdaPracticando\s*\{\s*display:\s*none;/i.test(html), 'Ocultar pausa duplicada durante Escuchar');
+    assert.ok(/\.popover-blanco[\s\S]*?overflow-x:\s*hidden/i.test(html), 'Popover de ajustes acotado sin recorte horizontal');
   });
 
   console.log('\n--------------------------------------------------------------------');

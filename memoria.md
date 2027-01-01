@@ -117,3 +117,16 @@ Construir una webapp personal, 100 % gratuita, privada y en español (notas `Do,
   6. Estado limpio: `bpmPorNivel` por nivel sin herencia; tarjetas de biblioteca abren nivel por defecto (`Principiante` / `Etapa 1`), compás 1 y tempo recomendado; «Seguir practicando» retoma posición y nivel.
   7. Feedback de soltar pronto con tiempo concreto: `Soltaste pronto · aguanta ~X,X s`.
 - **Suites en verde:** `validador_musical.js` (`6/6` obras, `15/15` arreglos, `12/12` doradas), `verificar_fase1.js` (`18/18`), `verificar_fase2.js` (`26/26`, incluidas `F2.19`–`F2.23`). Checker en Chrome real `844×390` **5/5** (Ronda 2).
+
+### Ajustes antes del Bloque 4 + cambio a Cloudflare (Aprobado Checker Chrome `844×390`: **5/5**)
+- **Alojamiento actualizado:** publicación automática en **Cloudflare** (`piano.rubengonzalezruizgnz.workers.dev`) con cada `push` a `main`; Netlify queda desactivado.
+- **9 ajustes completados (portadas sin tocar):**
+  1. **Teclado grande en móvil horizontal:** zoom real `calcularAnchoZoomPiano88` a `15–18` blancas a todo ancho (`46,9 px` en `844 px`), minimapa fino de `11 px`, seguimiento automático de mano y reparto `38 %` partitura / `46,6 %` teclado (`27 %` / `57,6 %` en una sola mano colapsando pentagrama inactivo).
+  2. **Sostenido de cortesía (`Recordatorio ♯`):** pequeño y discreto en la 1.ª alterada de armadura por compás, activado por defecto en Principiante (`OFF` en Intermedio/Experto), conservando armadura y etiquetas `Fa#4`.
+  3. **Instalable sin barra de Safari (PWA):** [manifest.webmanifest](file:///Users/ruben/Desktop/PROYECTO%20PIANO/manifest.webmanifest) (`standalone`, `landscape`, `#12100E`), [icon-192.png](file:///Users/ruben/Desktop/PROYECTO%20PIANO/icon-192.png), [icon-512.png](file:///Users/ruben/Desktop/PROYECTO%20PIANO/icon-512.png), metas Apple, `viewport-fit=cover` con zonas seguras e instrucciones de «Añadir a pantalla de inicio» en la guía previa.
+  4. **Partitura continua sin saltos:** eliminada paginación y `clipPath`; desplazamiento suave anclado al `37 %` del ancho con `>= 2` compases de anticipación y máscara opaca `.mascara-claves-opaca` en claves y armadura.
+  5. **Parcial de acorde persistente:** `Re3 ✓ · falta Fa#4` no caduca tras `900 ms` (`ACORDE_PARCIAL_PERSISTENTE = true`); solo se limpia al completar el acorde o cambiar de paso.
+  6. **Procedencia visible dentro de la obra:** barra compacta `#barraProcedenciaObra` bajo el pentagrama y detalle completo `#bloqueProcedenciaNivel` en el selector de nivel.
+  7. **Para Elisa en `3/8`:** compás original `3/8` (anacrusa `0,5t`, compás final `1,5t`) en los 3 niveles y etiquetas de nota con octava exacta (`Mi5`, `Re#5`, `Fa#4`, `La2`) en partitura y teclas.
+  8. **Controles limpios en `844×390`:** ocultado botón de pausa duplicado durante `Escuchar` (`data-escuchando="1"`), fallback del reloj demo a `performance.now()` si `AudioContext` no está en `running`, y `#popover-ajustes` acotado dentro de `844 px` (`right: 836`).
+  9. **Suites y Checker en verde:** `validador_musical.js` (`6/6` obras, `15/15` arreglos, `12/12` doradas), `verificar_fase1.js` (`18/18`), `verificar_fase2.js` (`30/30`, incluidas `F2.24`–`F2.27`). Checker en Chrome real `844×390`: **5/5**.

@@ -3,8 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Piano">
+  <meta name="theme-color" content="#12100E">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-192.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
   <title>Piano — Sala de práctica nocturna</title>
   <style>
     :root {
@@ -596,6 +602,11 @@
       display: inline-flex;
     }
 
+    /* Sin botón de pausa duplicado durante Escuchar (queda solo #btnEscucharTop "Pausar") */
+    #vista-practica[data-escuchando="1"] #controlesIzquierdaPracticando {
+      display: none;
+    }
+
     .micro-barritas {
       display: inline-flex;
       align-items: flex-end;
@@ -637,11 +648,14 @@
     .popover-blanco {
       position: fixed;
       top: 46px;
-      right: max(10px, env(safe-area-inset-right));
-      width: min(300px, calc(100vw - 20px));
+      right: max(8px, env(safe-area-inset-right));
+      width: min(292px, calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+      max-width: min(292px, calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
       max-height: calc(100dvh - 56px);
       overflow-y: auto;
+      overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
+      box-sizing: border-box;
       background: var(--noche-panel);
       color: var(--marfil);
       border: 1px solid var(--noche-borde);
@@ -652,6 +666,25 @@
       display: none;
       flex-direction: column;
       gap: 11px;
+    }
+
+    .popover-blanco .pop-fila {
+      flex-wrap: wrap;
+    }
+
+    .popover-blanco button {
+      min-width: 0;
+    }
+
+    .pop-procedencia-bloque {
+      padding-top: 8px;
+      border-top: 1px solid var(--noche-borde);
+      font-size: 0.72rem;
+      color: var(--marfil-sec);
+      line-height: 1.4;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
     }
 
     .popover-blanco.popover-izq {
@@ -793,15 +826,58 @@
       border: 1px solid var(--noche-borde);
       border-radius: 12px;
       display: flex;
+      flex-direction: column;
       overflow: hidden;
     }
 
+    #vista-practica[data-mano="derecha"] .mitad-partitura,
+    #vista-practica[data-mano="izquierda"] .mitad-partitura {
+      flex: 0 0 30%;
+    }
+
+    .cuerpo-partitura {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .barra-procedencia-obra {
+      flex: 0 0 16px;
+      height: 16px;
+      padding: 0 10px;
+      background: #F2ECE0;
+      border-top: 1px solid rgba(24, 22, 20, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.63rem;
+      color: #544D44;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .barra-procedencia-obra span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sostenido-cortesia-svg {
+      opacity: 0.72;
+    }
+
     .columna-claves-fija {
+      position: relative;
       flex: 0 0 auto;
       width: 72px;
       background: var(--atril-marfil);
-      border-right: 1px solid rgba(24, 22, 20, 0.12);
-      z-index: 12;
+      border-right: 1px solid rgba(24, 22, 20, 0.14);
+      box-shadow: 3px 0 6px -2px rgba(250, 246, 238, 0.96);
+      z-index: 20;
       display: flex;
       align-items: center;
       justify-content: flex-start;
@@ -816,10 +892,23 @@
       position: relative;
       flex: 1 1 auto;
       overflow: hidden;
+      z-index: 1;
       cursor: grab;
       touch-action: none;
       display: flex;
       align-items: center;
+    }
+
+    .area-partitura-movil::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 8px;
+      background: linear-gradient(to right, var(--atril-marfil), rgba(250, 246, 238, 0));
+      pointer-events: none;
+      z-index: 14;
     }
 
     .area-partitura-movil::after {
@@ -1122,21 +1211,37 @@
       margin-top: 4px;
       background: #0E0C0A;
       border-top: 1px solid var(--noche-borde);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
       padding-bottom: max(22px, env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       overflow: hidden;
     }
 
-    /* Minimapa de 88 teclas (visible solo en modo Zoom) */
+    /* Minimapa de 88 teclas: tira fina de 11 px visible en modo Zoom */
     .minimapa-88 {
       position: relative;
-      flex: 0 0 16px;
-      height: 16px;
+      flex: 0 0 11px;
+      height: 11px;
       background: var(--noche-panel);
       border-bottom: 1px solid var(--noche-borde);
       overflow: hidden;
       display: none;
+    }
+
+    .mitad-piano.modo-zoom .carril-nombres-teclas {
+      top: 2px;
+    }
+
+    .mitad-piano.modo-zoom .piano88-teclas,
+    .mitad-piano.modo-zoom .capa-pastillas-dedos {
+      top: 22px;
+    }
+
+    .mitad-piano.modo-zoom .capa-manos-svg {
+      top: 22px;
+      height: calc(100% - 22px);
     }
 
     .minimapa-88.visible {
@@ -1377,13 +1482,13 @@
     .popover-blanco.ancla-izquierda {
       right: auto;
       left: max(8px, env(safe-area-inset-left));
-      max-width: min(260px, 44vw);
+      max-width: min(292px, calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
     }
 
     .popover-blanco.ancla-derecha {
       left: auto;
       right: max(8px, env(safe-area-inset-right));
-      max-width: min(260px, 44vw);
+      max-width: min(292px, calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right)));
     }
 
     .guia-pasos-barra {
@@ -1652,7 +1757,7 @@
       .barra-piano-top {
         flex: 0 0 31px;
         min-height: 31px;
-        padding: 3px max(6px, env(safe-area-inset-right)) 3px max(6px, env(safe-area-inset-left));
+        padding: max(3px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 3px max(6px, env(safe-area-inset-left));
         gap: 3px;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
@@ -1710,6 +1815,10 @@
         border-bottom-right-radius: 0;
         border-bottom: none;
       }
+      #vista-practica[data-mano="derecha"] .mitad-partitura,
+      #vista-practica[data-mano="izquierda"] .mitad-partitura {
+        flex: 0 0 27%;
+      }
       .franja-estado-teclado {
         flex: 0 0 24px;
         min-height: 24px;
@@ -1746,13 +1855,16 @@
         padding: 0 7px;
       }
       .mitad-piano {
-        flex: 1 1 46%;
-        min-height: 168px;
+        flex: 1 1 47%;
+        min-height: 170px;
         margin-top: 3px;
         padding-bottom: max(6px, env(safe-area-inset-bottom));
       }
       .popover-blanco {
-        top: 33px;
+        top: 34px;
+        max-height: calc(100dvh - 42px);
+        padding: 10px 12px;
+        gap: 8px;
       }
       #modalGuiaPractica .modal-limpio {
         max-width: 560px;
@@ -1940,6 +2052,7 @@
         <span id="txtNombreExperto">Experto</span>
         <span id="txtMetaExperto" style="font-size:0.75rem;color:var(--marfil-sec);">16 c. · 104 BPM</span>
       </button>
+      <div id="bloqueProcedenciaNivel" class="pop-procedencia-bloque"></div>
     </div>
 
     <!-- POPOVER 1: BUCLE -->
@@ -2052,6 +2165,10 @@
         <input id="chkMostrarNombresPartitura" type="checkbox" checked>
       </label>
       <label class="switch-fila">
+        <span>Recordatorio ♯</span>
+        <input id="chkRecordatorioSostenido" type="checkbox" checked>
+      </label>
+      <label class="switch-fila">
         <span>Mostrar manos y digitación</span>
         <input id="chkMostrarManos" type="checkbox" checked>
       </label>
@@ -2065,36 +2182,39 @@
       </div>
     </div>
 
-    <!-- 2) PARTITURA (40% ALTURA, COLAPSA PENTAGRAMA INACTIVO, SIN PASTILLA EN ESQUINA) -->
+    <!-- 2) PARTITURA (38% ALTURA EN MÓVIL, COLAPSA PENTAGRAMA INACTIVO, CON PROCEDENCIA VISIBLE) -->
     <section class="mitad-partitura" aria-label="Partitura">
-      <div id="cabeceraClavesFija" class="columna-claves-fija">
-        <svg id="svgClavesFijas" width="72" height="192" viewBox="0 0 78 192" aria-hidden="true"></svg>
-      </div>
-
-      <div id="areaPartituraMovil" class="area-partitura-movil">
-        <div id="insigniaBucleActiva" class="insignia-bucle-activa oculto">Bucle c. 1–2 · 0 limpias</div>
-
-        <div id="pistaPartituraEnvoltorio" class="pista-partitura-envoltorio">
-          <svg id="pistaPartituraSvg" height="192"></svg>
+      <div class="cuerpo-partitura">
+        <div id="cabeceraClavesFija" class="columna-claves-fija">
+          <svg id="svgClavesFijas" width="72" height="192" viewBox="0 0 78 192" aria-hidden="true"></svg>
         </div>
 
-        <div id="cursorPartituraFijo" class="cursor-partitura">
-          <div id="checkAciertoCursor" class="check-acierto-cursor" aria-hidden="true">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+        <div id="areaPartituraMovil" class="area-partitura-movil">
+          <div id="insigniaBucleActiva" class="insignia-bucle-activa oculto">Bucle c. 1–2 · 0 limpias</div>
+
+          <div id="pistaPartituraEnvoltorio" class="pista-partitura-envoltorio">
+            <svg id="pistaPartituraSvg" height="192"></svg>
           </div>
-          <div id="barraAguanteCursor" class="cursor-aguante-relleno"></div>
-        </div>
 
-        <div id="tarjetaCancionCompletada" class="tarjeta-completada" aria-live="polite">
-          <h2>Obra completada</h2>
-          <p id="txtResumenCompletada">Has completado todos los compases respetando las duraciones reales.</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
-            <button id="btnRepetirCompletada" type="button" class="btn-sobrio primario">Tocar de nuevo</button>
-            <button id="btnSiguienteCancion" type="button" class="btn-sobrio">Siguiente obra</button>
-            <button id="btnCompletadaVolverBib" type="button" class="btn-sobrio">Biblioteca</button>
+          <div id="cursorPartituraFijo" class="cursor-partitura">
+            <div id="checkAciertoCursor" class="check-acierto-cursor" aria-hidden="true">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+            </div>
+            <div id="barraAguanteCursor" class="cursor-aguante-relleno"></div>
+          </div>
+
+          <div id="tarjetaCancionCompletada" class="tarjeta-completada" aria-live="polite">
+            <h2>Obra completada</h2>
+            <p id="txtResumenCompletada">Has completado todos los compases respetando las duraciones reales.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+              <button id="btnRepetirCompletada" type="button" class="btn-sobrio primario">Tocar de nuevo</button>
+              <button id="btnSiguienteCancion" type="button" class="btn-sobrio">Siguiente obra</button>
+              <button id="btnCompletadaVolverBib" type="button" class="btn-sobrio">Biblioteca</button>
+            </div>
           </div>
         </div>
       </div>
+      <div id="barraProcedenciaObra" class="barra-procedencia-obra" aria-label="Procedencia y licencia de la obra"></div>
     </section>
 
     <!-- 3) FRANJA CENTRAL DE ATRIL: NOTA ACTUAL, DEDO, COMPÁS, SIGUIENTE Y AVISO DE DESPLAZAMIENTO -->
@@ -2118,8 +2238,8 @@
       </div>
     </div>
 
-    <!-- 4) TECLADO-MAPA DE 88 TECLAS ABAJO (40% ALTURA, CERO RECORTES DE ETIQUETAS) -->
-    <section class="mitad-piano" aria-label="Piano de 88 teclas">
+    <!-- 4) TECLADO-MAPA DE 88 TECLAS ABAJO (ZOOM REAL 15–18 BLANCAS EN MÓVIL) -->
+    <section id="mitadPiano" class="mitad-piano" aria-label="Piano de 88 teclas">
       <div id="minimapa88" class="minimapa-88" aria-label="Minimapa de 88 teclas">
         <div id="minimapaTeclas" class="minimapa-teclas"></div>
         <div id="minimapaNotas" class="minimapa-notas"></div>
@@ -2190,6 +2310,7 @@
         </div>
         <p class="guia-nota-muestra"><strong style="color:var(--marfil);">Móvil en horizontal sobre el atril:</strong> deja la pantalla visible sin necesidad de tocarla mientras tocas tu piano real.</p>
         <p class="guia-nota-muestra"><strong style="color:var(--marfil);">Sin piano o en Mac:</strong> también puedes tocar directamente las teclas del teclado en pantalla.</p>
+        <p class="guia-nota-muestra"><strong style="color:var(--marfil);">Sin barra de Safari:</strong> pulsa <em>Compartir</em> (↑) → <em>Añadir a pantalla de inicio</em> para abrirla a pantalla completa.</p>
       </div>
 
       <div id="guiaPantalla2" class="cal-caja guia-pantalla" data-guia-pantalla="2">
@@ -2203,7 +2324,7 @@
 
       <div id="guiaPantalla3" class="cal-caja guia-pantalla" data-guia-pantalla="3">
         <p class="guia-nota-muestra"><strong style="color:var(--marfil);">Aguante (~75 %):</strong> mantén cada nota la mayor parte de su duración; si la sueltas antes verás cuánto falta (ej. <em>«aguanta ~0,6 s»</em>).</p>
-        <p class="guia-nota-muestra"><strong style="color:var(--marfil);">Acordes nota a nota (900 ms):</strong> la primera nota correcta queda marcada (<em>«Re3 ✓ · falta Fa#4»</em>) para que completes el acorde aunque no caigan exactas a la vez.</p>
+        <p class="guia-nota-muestra"><strong style="color:var(--marfil);">Acordes nota a nota:</strong> la primera nota correcta queda marcada (<em>«Re3 ✓ · falta Fa#4»</em>) sin caducar hasta que completes el acorde o cambies de paso.</p>
         <p class="guia-nota-muestra"><strong style="color:var(--marfil);">Manos y avisos:</strong> <span style="color:var(--derecha);font-weight:700;">turquesa</span> derecha, <span style="color:var(--izquierda);font-weight:700;">naranja</span> izquierda; las pastillas señalan el dedo exacto y los cambios de posición se avisan antes.</p>
       </div>
 
@@ -3634,22 +3755,22 @@
             obraOriginal: 'Bagatela en La menor «Para Elisa»',
             compositor: 'Ludwig van Beethoven',
             catalogo: 'WoO 59 (1810)',
-            fuente: 'IMSLP — 1.ª ed. Ludwig Nohl (1867), Dominio Público (doblado didáctico 3/8 → 3/4 en La menor)',
-            notas: 'Compás final completo (3t) en los 3 niveles; Intermedio/Experto usan los arpegios originales en corcheas de Beethoven.'
+            fuente: 'IMSLP — 1.ª ed. Ludwig Nohl (1867), Dominio Público (compás original 3/8 en La menor)',
+            notas: 'Compás original 3/8 y compás final completo (1,5t) en los 3 niveles; Intermedio/Experto usan los arpegios originales en semicorcheas de Beethoven.'
           },
           licencia: LICENCIA_PROPIA_LIBRE,
           niveles: {
             principiante: {
-              descripcion: 'Motivo clásico en La menor · compás final completo y bajos Mi2–La2',
-              bpmRecomendado: 72,
-              compas: '3/4',
-              anacrusaTiempos: 1,
+              descripcion: 'Compás original 3/8 en La menor · compás final completo y bajos Mi2–La2',
+              bpmRecomendado: 42,
+              compas: '3/8',
+              anacrusaTiempos: 0.5,
               compasFinalCompleto: true,
               excepcionesArmonicas: [],
               cambiosPosicion: [
                 {
                   compas: 2,
-                  tiempoInicio: 5.5,
+                  tiempoInicio: 2.75,
                   mano: 'derecha',
                   notaDestinoMidi: 60,
                   notaDestinoNombre: 'Do4',
@@ -3659,7 +3780,7 @@
                 },
                 {
                   compas: 2,
-                  tiempoInicio: 6.5,
+                  tiempoInicio: 3.25,
                   mano: 'derecha',
                   notaDestinoMidi: 69,
                   notaDestinoNombre: 'La4',
@@ -3669,7 +3790,7 @@
                 },
                 {
                   compas: 4,
-                  tiempoInicio: 10,
+                  tiempoInicio: 5,
                   mano: 'derecha',
                   notaDestinoMidi: 72,
                   notaDestinoNombre: 'Do5',
@@ -3679,7 +3800,7 @@
                 },
                 {
                   compas: 4,
-                  tiempoInicio: 11.5,
+                  tiempoInicio: 5.75,
                   mano: 'derecha',
                   notaDestinoMidi: 64,
                   notaDestinoNombre: 'Mi4',
@@ -3689,7 +3810,7 @@
                 },
                 {
                   compas: 4,
-                  tiempoInicio: 12,
+                  tiempoInicio: 6,
                   mano: 'derecha',
                   notaDestinoMidi: 76,
                   notaDestinoNombre: 'Mi5',
@@ -3699,7 +3820,7 @@
                 },
                 {
                   compas: 6,
-                  tiempoInicio: 17.5,
+                  tiempoInicio: 8.75,
                   mano: 'derecha',
                   notaDestinoMidi: 60,
                   notaDestinoNombre: 'Do4',
@@ -3709,7 +3830,7 @@
                 },
                 {
                   compas: 6,
-                  tiempoInicio: 18.5,
+                  tiempoInicio: 9.25,
                   mano: 'derecha',
                   notaDestinoMidi: 69,
                   notaDestinoNombre: 'La4',
@@ -3719,7 +3840,7 @@
                 },
                 {
                   compas: 7,
-                  tiempoInicio: 21,
+                  tiempoInicio: 10.5,
                   mano: 'derecha',
                   notaDestinoMidi: 72,
                   notaDestinoNombre: 'Do5',
@@ -3734,42 +3855,42 @@
               ],
               pistas: {
                 derecha: [
-                  n('Mi5', 0.5, 'derecha', 5), n('Re#5', 0.5, 'derecha', 4),
-                  n('Mi5', 0.5, 'derecha', 5), n('Re#5', 0.5, 'derecha', 4), n('Mi5', 0.5, 'derecha', 5),
-                  n('Si4', 0.5, 'derecha', 2), n('Re5', 0.5, 'derecha', 4), n('Do5', 0.5, 'derecha', 3),
-                  n('La4', 1.5, 'derecha', 1), n('Do4', 0.5, 'derecha', 1), n('Mi4', 0.5, 'derecha', 2), n('La4', 0.5, 'derecha', 4),
-                  n('Si4', 1.5, 'derecha', 5), n('Mi4', 0.5, 'derecha', 1), n('Sol#4', 0.5, 'derecha', 2), n('Si4', 0.5, 'derecha', 3),
-                  n('Do5', 1.5, 'derecha', 4), n('Mi4', 0.5, 'derecha', 1), n('Mi5', 0.5, 'derecha', 5), n('Re#5', 0.5, 'derecha', 4),
-                  n('Mi5', 0.5, 'derecha', 5), n('Re#5', 0.5, 'derecha', 4), n('Mi5', 0.5, 'derecha', 5),
-                  n('Si4', 0.5, 'derecha', 2), n('Re5', 0.5, 'derecha', 4), n('Do5', 0.5, 'derecha', 3),
-                  n('La4', 1.5, 'derecha', 1), n('Do4', 0.5, 'derecha', 1), n('Mi4', 0.5, 'derecha', 2), n('La4', 0.5, 'derecha', 4),
-                  n('Si4', 1.5, 'derecha', 5), n('Mi4', 0.5, 'derecha', 1), n('Do5', 0.5, 'derecha', 4), n('Si4', 0.5, 'derecha', 3),
-                  n('La4', 3, 'derecha', 2)
+                  n('Mi5', 0.25, 'derecha', 5), n('Re#5', 0.25, 'derecha', 4),
+                  n('Mi5', 0.25, 'derecha', 5), n('Re#5', 0.25, 'derecha', 4), n('Mi5', 0.25, 'derecha', 5),
+                  n('Si4', 0.25, 'derecha', 2), n('Re5', 0.25, 'derecha', 4), n('Do5', 0.25, 'derecha', 3),
+                  n('La4', 0.75, 'derecha', 1), n('Do4', 0.25, 'derecha', 1), n('Mi4', 0.25, 'derecha', 2), n('La4', 0.25, 'derecha', 4),
+                  n('Si4', 0.75, 'derecha', 5), n('Mi4', 0.25, 'derecha', 1), n('Sol#4', 0.25, 'derecha', 2), n('Si4', 0.25, 'derecha', 3),
+                  n('Do5', 0.75, 'derecha', 4), n('Mi4', 0.25, 'derecha', 1), n('Mi5', 0.25, 'derecha', 5), n('Re#5', 0.25, 'derecha', 4),
+                  n('Mi5', 0.25, 'derecha', 5), n('Re#5', 0.25, 'derecha', 4), n('Mi5', 0.25, 'derecha', 5),
+                  n('Si4', 0.25, 'derecha', 2), n('Re5', 0.25, 'derecha', 4), n('Do5', 0.25, 'derecha', 3),
+                  n('La4', 0.75, 'derecha', 1), n('Do4', 0.25, 'derecha', 1), n('Mi4', 0.25, 'derecha', 2), n('La4', 0.25, 'derecha', 4),
+                  n('Si4', 0.75, 'derecha', 5), n('Mi4', 0.25, 'derecha', 1), n('Do5', 0.25, 'derecha', 4), n('Si4', 0.25, 'derecha', 3),
+                  n('La4', 1.5, 'derecha', 2)
                 ],
                 izquierda: [
-                  s(1, 'izquierda'),
-                  s(3, 'izquierda'),
-                  n('La2', 3, 'izquierda', 2),
-                  n('Mi2', 3, 'izquierda', 5),
-                  n('La2', 3, 'izquierda', 2),
-                  s(3, 'izquierda'),
-                  n('La2', 3, 'izquierda', 2),
-                  n('Mi2', 3, 'izquierda', 5),
-                  n('La2', 3, 'izquierda', 2)
+                  s(0.5, 'izquierda'),
+                  s(1.5, 'izquierda'),
+                  n('La2', 1.5, 'izquierda', 2),
+                  n('Mi2', 1.5, 'izquierda', 5),
+                  n('La2', 1.5, 'izquierda', 2),
+                  s(1.5, 'izquierda'),
+                  n('La2', 1.5, 'izquierda', 2),
+                  n('Mi2', 1.5, 'izquierda', 5),
+                  n('La2', 1.5, 'izquierda', 2)
                 ]
               }
             },
             intermedio: {
-              descripcion: 'Arpegios reales de Beethoven La2–Mi3–La3 · compás final completo',
-              bpmRecomendado: 86,
-              compas: '3/4',
-              anacrusaTiempos: 1,
+              descripcion: '3/8 original · arpegios de Beethoven La2–Mi3–La3 y compás final completo',
+              bpmRecomendado: 50,
+              compas: '3/8',
+              anacrusaTiempos: 0.5,
               compasFinalCompleto: true,
               excepcionesArmonicas: [],
               cambiosPosicion: [
                 { mano: 'derecha', compas: 2, motivo: 'Descenso del motivo hacia Do4–Mi4–La4' },
-                { mano: 'derecha', compas: 4, tiempoInicio: 11.5, notaDestinoMidi: 64, notaDestinoNombre: 'Mi4', rangoNuevo: [64, 76], mensaje: 'Desplaza la mano derecha a Mi4–Mi5 (pulgar a Mi4)', motivo: 'Enlace 1–5 sin repetir dedo 5' },
-                { mano: 'izquierda', compas: 2, motivo: 'Arpegios clásicos en corcheas [5, 2, 1] propios de Para Elisa' }
+                { mano: 'derecha', compas: 4, tiempoInicio: 5.75, notaDestinoMidi: 64, notaDestinoNombre: 'Mi4', rangoNuevo: [64, 76], mensaje: 'Desplaza la mano derecha a Mi4–Mi5 (pulgar a Mi4)', motivo: 'Enlace 1–5 sin repetir dedo 5' },
+                { mano: 'izquierda', compas: 2, motivo: 'Arpegios clásicos en semicorcheas [5, 2, 1] propios de Para Elisa' }
               ],
               secciones: [
                 { id: 'arpegios-1', nombre: 'Compases 1–4: Motivo + arpegios La–Mi–La', compasInicio: 1, compasFin: 4 },
@@ -3777,42 +3898,42 @@
               ],
               pistas: {
                 derecha: [
-                  n('Mi5', 0.5, 'derecha', 5), n('Re#5', 0.5, 'derecha', 4),
-                  n('Mi5', 0.5, 'derecha', 5), n('Re#5', 0.5, 'derecha', 4), n('Mi5', 0.5, 'derecha', 5),
-                  n('Si4', 0.5, 'derecha', 2), n('Re5', 0.5, 'derecha', 4), n('Do5', 0.5, 'derecha', 3),
-                  n('La4', 1.5, 'derecha', 1), n('Do4', 0.5, 'derecha', 1), n('Mi4', 0.5, 'derecha', 2), n('La4', 0.5, 'derecha', 4),
-                  n('Si4', 1.5, 'derecha', 5), n('Mi4', 0.5, 'derecha', 1), n('Sol#4', 0.5, 'derecha', 2), n('Si4', 0.5, 'derecha', 3),
-                  n('Do5', 1.5, 'derecha', 4), n('Mi4', 0.5, 'derecha', 1), n('Mi5', 0.5, 'derecha', 5), n('Re#5', 0.5, 'derecha', 4),
-                  n('Mi5', 0.5, 'derecha', 5), n('Re#5', 0.5, 'derecha', 4), n('Mi5', 0.5, 'derecha', 5),
-                  n('Si4', 0.5, 'derecha', 2), n('Re5', 0.5, 'derecha', 4), n('Do5', 0.5, 'derecha', 3),
-                  n('La4', 1.5, 'derecha', 1), n('Do4', 0.5, 'derecha', 1), n('Mi4', 0.5, 'derecha', 2), n('La4', 0.5, 'derecha', 4),
-                  n('Si4', 1.5, 'derecha', 5), n('Mi4', 0.5, 'derecha', 1), n('Do5', 0.5, 'derecha', 4), n('Si4', 0.5, 'derecha', 3),
-                  n('La4', 3, 'derecha', 2)
+                  n('Mi5', 0.25, 'derecha', 5), n('Re#5', 0.25, 'derecha', 4),
+                  n('Mi5', 0.25, 'derecha', 5), n('Re#5', 0.25, 'derecha', 4), n('Mi5', 0.25, 'derecha', 5),
+                  n('Si4', 0.25, 'derecha', 2), n('Re5', 0.25, 'derecha', 4), n('Do5', 0.25, 'derecha', 3),
+                  n('La4', 0.75, 'derecha', 1), n('Do4', 0.25, 'derecha', 1), n('Mi4', 0.25, 'derecha', 2), n('La4', 0.25, 'derecha', 4),
+                  n('Si4', 0.75, 'derecha', 5), n('Mi4', 0.25, 'derecha', 1), n('Sol#4', 0.25, 'derecha', 2), n('Si4', 0.25, 'derecha', 3),
+                  n('Do5', 0.75, 'derecha', 4), n('Mi4', 0.25, 'derecha', 1), n('Mi5', 0.25, 'derecha', 5), n('Re#5', 0.25, 'derecha', 4),
+                  n('Mi5', 0.25, 'derecha', 5), n('Re#5', 0.25, 'derecha', 4), n('Mi5', 0.25, 'derecha', 5),
+                  n('Si4', 0.25, 'derecha', 2), n('Re5', 0.25, 'derecha', 4), n('Do5', 0.25, 'derecha', 3),
+                  n('La4', 0.75, 'derecha', 1), n('Do4', 0.25, 'derecha', 1), n('Mi4', 0.25, 'derecha', 2), n('La4', 0.25, 'derecha', 4),
+                  n('Si4', 0.75, 'derecha', 5), n('Mi4', 0.25, 'derecha', 1), n('Do5', 0.25, 'derecha', 4), n('Si4', 0.25, 'derecha', 3),
+                  n('La4', 1.5, 'derecha', 2)
                 ],
                 izquierda: [
-                  s(1, 'izquierda'),
-                  s(3, 'izquierda'),
-                  // Arpegios idiomáticos reales de Beethoven en corcheas
-                  n('La2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('La3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  n('Mi2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('Sol#3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  n('La2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('La3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  s(3, 'izquierda'),
-                  n('La2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('La3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  n('Mi2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('Sol#3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  n('La2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('La3', 0.5, 'izquierda', 1), s(1.5, 'izquierda')
+                  s(0.5, 'izquierda'),
+                  s(1.5, 'izquierda'),
+                  // Arpegios idiomáticos reales de Beethoven en semicorcheas (3/8)
+                  n('La2', 0.25, 'izquierda', 5), n('Mi3', 0.25, 'izquierda', 2), n('La3', 0.25, 'izquierda', 1), s(0.75, 'izquierda'),
+                  n('Mi2', 0.25, 'izquierda', 5), n('Mi3', 0.25, 'izquierda', 2), n('Sol#3', 0.25, 'izquierda', 1), s(0.75, 'izquierda'),
+                  n('La2', 0.25, 'izquierda', 5), n('Mi3', 0.25, 'izquierda', 2), n('La3', 0.25, 'izquierda', 1), s(0.75, 'izquierda'),
+                  s(1.5, 'izquierda'),
+                  n('La2', 0.25, 'izquierda', 5), n('Mi3', 0.25, 'izquierda', 2), n('La3', 0.25, 'izquierda', 1), s(0.75, 'izquierda'),
+                  n('Mi2', 0.25, 'izquierda', 5), n('Mi3', 0.25, 'izquierda', 2), n('Sol#3', 0.25, 'izquierda', 1), s(0.75, 'izquierda'),
+                  n('La2', 0.25, 'izquierda', 5), n('Mi3', 0.25, 'izquierda', 2), n('La3', 0.25, 'izquierda', 1), s(0.75, 'izquierda')
                 ]
               }
             },
             experto: {
-              descripcion: '12 compases: sección B en Do mayor + arpegios completos',
-              bpmRecomendado: 98,
-              compas: '3/4',
-              anacrusaTiempos: 1,
+              descripcion: '3/8 original · 12 compases: sección B en Do mayor + arpegios completos',
+              bpmRecomendado: 58,
+              compas: '3/8',
+              anacrusaTiempos: 0.5,
               compasFinalCompleto: true,
               excepcionesArmonicas: [],
               cambiosPosicion: [
                 { mano: 'derecha', compas: 2, motivo: 'Descenso al arpegio Do4–Mi4–La4' },
-                { mano: 'derecha', compas: 4, tiempoInicio: 11.5, notaDestinoMidi: 64, notaDestinoNombre: 'Mi4', rangoNuevo: [64, 76], mensaje: 'Desplaza la mano derecha a Mi4–Mi5 (pulgar a Mi4)', motivo: 'Enlace 1–5 sin repetir dedo 5' },
+                { mano: 'derecha', compas: 4, tiempoInicio: 5.75, notaDestinoMidi: 64, notaDestinoNombre: 'Mi4', rangoNuevo: [64, 76], mensaje: 'Desplaza la mano derecha a Mi4–Mi5 (pulgar a Mi4)', motivo: 'Enlace 1–5 sin repetir dedo 5' },
                 { mano: 'derecha', compas: 9, motivo: 'Sección B luminosa en Do mayor (Sol4–Fa5–Mi5)' },
                 { mano: 'izquierda', compas: 2, motivo: 'Arpegios clásicos de octava [5, 2, 1] de Beethoven' },
                 { mano: 'izquierda', compas: 9, motivo: 'Arpegios en Do mayor (Do3–Sol3–Do4) y Sol mayor (Sol2–Sol3–Si3)' }
@@ -3824,37 +3945,37 @@
               ],
               pistas: {
                 derecha: [
-                  n('Mi5', 0.5, 'derecha', 5), n('Re#5', 0.5, 'derecha', 4),
-                  n('Mi5', 0.5, 'derecha', 5), n('Re#5', 0.5, 'derecha', 4), n('Mi5', 0.5, 'derecha', 5),
-                  n('Si4', 0.5, 'derecha', 2), n('Re5', 0.5, 'derecha', 4), n('Do5', 0.5, 'derecha', 3),
-                  n('La4', 1.5, 'derecha', 1), n('Do4', 0.5, 'derecha', 1), n('Mi4', 0.5, 'derecha', 2), n('La4', 0.5, 'derecha', 4),
-                  n('Si4', 1.5, 'derecha', 5), n('Mi4', 0.5, 'derecha', 1), n('Sol#4', 0.5, 'derecha', 2), n('Si4', 0.5, 'derecha', 3),
-                  n('Do5', 1.5, 'derecha', 4), n('Mi4', 0.5, 'derecha', 1), n('Mi5', 0.5, 'derecha', 5), n('Re#5', 0.5, 'derecha', 4),
-                  n('Mi5', 0.5, 'derecha', 5), n('Re#5', 0.5, 'derecha', 4), n('Mi5', 0.5, 'derecha', 5),
-                  n('Si4', 0.5, 'derecha', 2), n('Re5', 0.5, 'derecha', 4), n('Do5', 0.5, 'derecha', 3),
-                  n('La4', 1.5, 'derecha', 1), n('Do4', 0.5, 'derecha', 1), n('Mi4', 0.5, 'derecha', 2), n('La4', 0.5, 'derecha', 4),
-                  n('Si4', 1.5, 'derecha', 5), n('Mi4', 0.5, 'derecha', 1), n('Do5', 0.5, 'derecha', 4), n('Si4', 0.5, 'derecha', 3),
-                  n('La4', 1.5, 'derecha', 1), n('Si4', 0.5, 'derecha', 2), n('Do5', 0.5, 'derecha', 3), n('Re5', 0.5, 'derecha', 4),
-                  n('Mi5', 1.5, 'derecha', 5), n('Sol4', 0.5, 'derecha', 1), n('Fa5', 0.5, 'derecha', 5), n('Mi5', 0.5, 'derecha', 4),
-                  n('Re5', 1.5, 'derecha', 3), n('Fa4', 0.5, 'derecha', 1), n('Mi5', 0.5, 'derecha', 5), n('Re5', 0.5, 'derecha', 4),
-                  n('Do5', 1.5, 'derecha', 3), n('Mi4', 0.5, 'derecha', 1), n('Sol#4', 0.5, 'derecha', 2), n('Si4', 0.5, 'derecha', 4),
-                  n('La4', 3, 'derecha', 2)
+                  n('Mi5', 0.25, 'derecha', 5), n('Re#5', 0.25, 'derecha', 4),
+                  n('Mi5', 0.25, 'derecha', 5), n('Re#5', 0.25, 'derecha', 4), n('Mi5', 0.25, 'derecha', 5),
+                  n('Si4', 0.25, 'derecha', 2), n('Re5', 0.25, 'derecha', 4), n('Do5', 0.25, 'derecha', 3),
+                  n('La4', 0.75, 'derecha', 1), n('Do4', 0.25, 'derecha', 1), n('Mi4', 0.25, 'derecha', 2), n('La4', 0.25, 'derecha', 4),
+                  n('Si4', 0.75, 'derecha', 5), n('Mi4', 0.25, 'derecha', 1), n('Sol#4', 0.25, 'derecha', 2), n('Si4', 0.25, 'derecha', 3),
+                  n('Do5', 0.75, 'derecha', 4), n('Mi4', 0.25, 'derecha', 1), n('Mi5', 0.25, 'derecha', 5), n('Re#5', 0.25, 'derecha', 4),
+                  n('Mi5', 0.25, 'derecha', 5), n('Re#5', 0.25, 'derecha', 4), n('Mi5', 0.25, 'derecha', 5),
+                  n('Si4', 0.25, 'derecha', 2), n('Re5', 0.25, 'derecha', 4), n('Do5', 0.25, 'derecha', 3),
+                  n('La4', 0.75, 'derecha', 1), n('Do4', 0.25, 'derecha', 1), n('Mi4', 0.25, 'derecha', 2), n('La4', 0.25, 'derecha', 4),
+                  n('Si4', 0.75, 'derecha', 5), n('Mi4', 0.25, 'derecha', 1), n('Do5', 0.25, 'derecha', 4), n('Si4', 0.25, 'derecha', 3),
+                  n('La4', 0.75, 'derecha', 1), n('Si4', 0.25, 'derecha', 2), n('Do5', 0.25, 'derecha', 3), n('Re5', 0.25, 'derecha', 4),
+                  n('Mi5', 0.75, 'derecha', 5), n('Sol4', 0.25, 'derecha', 1), n('Fa5', 0.25, 'derecha', 5), n('Mi5', 0.25, 'derecha', 4),
+                  n('Re5', 0.75, 'derecha', 3), n('Fa4', 0.25, 'derecha', 1), n('Mi5', 0.25, 'derecha', 5), n('Re5', 0.25, 'derecha', 4),
+                  n('Do5', 0.75, 'derecha', 3), n('Mi4', 0.25, 'derecha', 1), n('Sol#4', 0.25, 'derecha', 2), n('Si4', 0.25, 'derecha', 4),
+                  n('La4', 1.5, 'derecha', 2)
                 ],
                 izquierda: [
-                  s(1, 'izquierda'),
-                  s(3, 'izquierda'),
-                  n('La2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('La3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  n('Mi2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('Sol#3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  n('La2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('La3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  s(3, 'izquierda'),
-                  n('La2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('La3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  n('Mi2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('Sol#3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  n('La2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('La3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  n('Do3', 0.5, 'izquierda', 5), n('Sol3', 0.5, 'izquierda', 2), n('Do4', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  n('Sol2', 0.5, 'izquierda', 5), n('Sol3', 0.5, 'izquierda', 2), n('Si3', 0.5, 'izquierda', 1), s(1.5, 'izquierda'),
-                  n('La2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('La3', 0.5, 'izquierda', 1),
-                  n('Mi2', 0.5, 'izquierda', 5), n('Mi3', 0.5, 'izquierda', 2), n('Sol#3', 0.5, 'izquierda', 1),
-                  ac(['La2', 'Mi3', 'La3'], 3, 'izquierda', [5, 2, 1])
+                  s(0.5, 'izquierda'),
+                  s(1.5, 'izquierda'),
+                  n('La2', 0.25, 'izquierda', 5), n('Mi3', 0.25, 'izquierda', 2), n('La3', 0.25, 'izquierda', 1), s(0.75, 'izquierda'),
+                  n('Mi2', 0.25, 'izquierda', 5), n('Mi3', 0.25, 'izquierda', 2), n('Sol#3', 0.25, 'izquierda', 1), s(0.75, 'izquierda'),
+                  n('La2', 0.25, 'izquierda', 5), n('Mi3', 0.25, 'izquierda', 2), n('La3', 0.25, 'izquierda', 1), s(0.75, 'izquierda'),
+                  s(1.5, 'izquierda'),
+                  n('La2', 0.25, 'izquierda', 5), n('Mi3', 0.25, 'izquierda', 2), n('La3', 0.25, 'izquierda', 1), s(0.75, 'izquierda'),
+                  n('Mi2', 0.25, 'izquierda', 5), n('Mi3', 0.25, 'izquierda', 2), n('Sol#3', 0.25, 'izquierda', 1), s(0.75, 'izquierda'),
+                  n('La2', 0.25, 'izquierda', 5), n('Mi3', 0.25, 'izquierda', 2), n('La3', 0.25, 'izquierda', 1), s(0.75, 'izquierda'),
+                  n('Do3', 0.25, 'izquierda', 5), n('Sol3', 0.25, 'izquierda', 2), n('Do4', 0.25, 'izquierda', 1), s(0.75, 'izquierda'),
+                  n('Sol2', 0.25, 'izquierda', 5), n('Sol3', 0.25, 'izquierda', 2), n('Si3', 0.25, 'izquierda', 1), s(0.75, 'izquierda'),
+                  n('La2', 0.25, 'izquierda', 5), n('Mi3', 0.25, 'izquierda', 2), n('La3', 0.25, 'izquierda', 1),
+                  n('Mi2', 0.25, 'izquierda', 5), n('Mi3', 0.25, 'izquierda', 2), n('Sol#3', 0.25, 'izquierda', 1),
+                  ac(['La2', 'Mi3', 'La3'], 1.5, 'izquierda', [5, 2, 1])
                 ]
               }
             }
@@ -4956,6 +5077,7 @@
 
         const tpc = tiemposPorCompasDeString(cancion.compas);
         const anacrusa = Number(cancion.anacrusaTiempos) || 0;
+        const clasesArmaduraGeom = obtenerClasesArmadura(cancion.tonalidad);
         const derInfo = enriquecerPistaConTiempos(cancion.pistas.derecha, 'derecha', tpc, anacrusa);
         const izqInfo = enriquecerPistaConTiempos(cancion.pistas.izquierda, 'izquierda', tpc, anacrusa);
         const totalTiempos = Math.max(derInfo.totalTiempos, izqInfo.totalTiempos);
@@ -5021,6 +5143,7 @@
 
         function mapearEventosClave(eventos, clave) {
           const pasoLineaMedia = clave === 'sol' ? 34 : 22;
+          const cortesiaVistaPorCompas = new Set();
           return eventos.map(function (ev) {
             const xNota = tiempoAX(ev.tiempoInicio) + 14;
             if (ev.tipo === 'silencio') {
@@ -5047,6 +5170,13 @@
             const midisOrd = ev.notas.slice().sort(function (a, b) { return a - b; });
             const detalles = midisOrd.map(function (m, idxM) {
               const diat = midiAPasoDiatonico(m);
+              const claseNota = ((m % 12) + 12) % 12;
+              const claveCortesia = ev.compasReal + ':' + claseNota;
+              let esSostenidoCortesia = false;
+              if (diat.sostenido && clasesArmaduraGeom.has(claseNota) && !cortesiaVistaPorCompas.has(claveCortesia)) {
+                esSostenidoCortesia = true;
+                cortesiaVistaPorCompas.add(claveCortesia);
+              }
               const yN = pasoAY(diat.pasoDiatonico, clave);
               const linAd = calcularLineasAdicionales(diat.pasoDiatonico, clave).map(function (p) {
                 return { paso: p, y: pasoAY(p, clave) };
@@ -5060,6 +5190,7 @@
                 nombre: diat.nombre,
                 nombreCorto: midiANombreCorto(m),
                 sostenido: diat.sostenido,
+                esSostenidoCortesia: esSostenidoCortesia,
                 pasoDiatonico: diat.pasoDiatonico,
                 y: yN,
                 dedo: dedoN,
@@ -5085,7 +5216,10 @@
             const yMasAlta = Math.min.apply(null, detalles.map(function (d) { return d.y; }));
             const yMasBaja = Math.max.apply(null, detalles.map(function (d) { return d.y; }));
             const primero = detalles[0];
-            const etiquetaNombreCorto = detalles.map(function (d) { return d.nombreCorto; }).join('·');
+            // Notas individuales muestran nombre con octava exacta (ej. Mi5, Re#5, Fa#4, La2)
+            const etiquetaNombreCorto = detalles.length === 1
+              ? detalles[0].nombre
+              : detalles.map(function (d) { return d.nombreCorto; }).join('·');
             const dedosTexto = detalles
               .map(function (d) { return d.dedo; })
               .filter(function (d) { return typeof d === 'number'; });
@@ -5139,8 +5273,8 @@
           function grupoPulsoDe(item) {
             if (item.esAnacrusa) return 'anacrusa';
             const enCompas = (item.tiempoInicio - anacrusa) - (item.compas - 1) * tpc;
-            // En 4/4 agrupa por mitades de compás (tiempos 0..2 y 2..4); en 3/4 por pulso (o 1.5t)
-            const tamGrupo = tpc === 4 ? 2 : 1.5;
+            // En 3/8 agrupa en 3 semicorcheas (0.75t); en 4/4 por mitades (2t); en 3/4 por 1.5t
+            const tamGrupo = Math.abs(tpc - 1.5) < 1e-4 ? 0.75 : (tpc === 4 ? 2 : 1.5);
             return item.compas + ':' + Math.floor((enCompas + 1e-4) / tamGrupo);
           }
 
@@ -5331,7 +5465,7 @@
             const xMax = it.x + anchoEst * 0.5;
 
             // Escalonar automáticamente si choca horizontalmente con alguna etiqueta anterior en banda vertical similar
-            for (let intentos = 0; intentos < 3; intentos++) {
+            for (let intentos = 0; intentos < 4; intentos++) {
               let choca = false;
               for (let p = colocadas.length - 1; p >= 0; p--) {
                 const prev = colocadas[p];
@@ -7090,7 +7224,8 @@
       }
 
       const FACTOR_TOLERANCIA_AGUANTE = 0.75;
-      const VENTANA_ACORDE_MS = 900;
+      const VENTANA_ACORDE_MS = Infinity;
+      const ACORDE_PARCIAL_PERSISTENTE = true;
       const GRACIA_POST_ACIERTO_MS = 280;
 
       function crearMotorPractica(opcionesIniciales) {
@@ -7108,6 +7243,7 @@
           : 'derecha';
         let acompanamientoActivo = opts.acompanamiento !== undefined ? Boolean(opts.acompanamiento) : true;
         let mostrarNombresPartitura = opts.mostrarNombresPartitura !== undefined ? Boolean(opts.mostrarNombresPartitura) : true;
+        let recordatorioSostenidoPorNivel = {};
         let pasosActivos = construirLineaTiempo(cancion, modoMano);
 
         let bpmPorNivel = {};
@@ -7165,7 +7301,7 @@
         let msDesdeUltimoAcierto = Infinity;
         let ultimoContadorAtaquesTactiles = 0;
 
-        // Reloj interno del motor y ventana de llegada persistente para acordes (900 ms desde la 1.ª nota correcta)
+        // Reloj interno del motor y parcial de acorde persistente (no caduca hasta completar o cambiar de paso)
         let relojMotorMs = 0;
         let notasAcumuladasAcorde = new Map();
         let ventanaAcordeInicioMs = null;
@@ -7266,6 +7402,9 @@
             if (opts.mostrarNombresPartitura === undefined && typeof datos.mostrarNombresPartitura === 'boolean') {
               mostrarNombresPartitura = datos.mostrarNombresPartitura;
             }
+            if (datos.recordatorioSostenidoPorNivel && typeof datos.recordatorioSostenidoPorNivel === 'object') {
+              recordatorioSostenidoPorNivel = Object.assign({}, datos.recordatorioSostenidoPorNivel);
+            }
             if (typeof datos.guiaPracticaVista === 'boolean') {
               guiaPracticaVista = datos.guiaPracticaVista;
             }
@@ -7308,6 +7447,7 @@
               modoMano: modoMano,
               acompanamientoActivo: acompanamientoActivo,
               mostrarNombresPartitura: mostrarNombresPartitura,
+              recordatorioSostenidoPorNivel: recordatorioSostenidoPorNivel,
               bpmPorNivel: bpmPorNivel,
               bpmPorCancion: bpmPorCancion,
               nivelPorCancion: nivelPorCancion,
@@ -7567,6 +7707,19 @@
 
         function cambiarMostrarNombresPartitura(activo) {
           mostrarNombresPartitura = Boolean(activo);
+          guardarStorage();
+          return obtenerEstado();
+        }
+
+        function obtenerMostrarRecordatorioSostenido() {
+          if (typeof recordatorioSostenidoPorNivel[nivelActual] === 'boolean') {
+            return recordatorioSostenidoPorNivel[nivelActual];
+          }
+          return nivelActual === 'principiante';
+        }
+
+        function cambiarMostrarRecordatorioSostenido(activo) {
+          recordatorioSostenidoPorNivel[nivelActual] = Boolean(activo);
           guardarStorage();
           return obtenerEstado();
         }
@@ -7898,7 +8051,7 @@
             }
           }
 
-          // 2. Caso PASO POLIFÓNICO DE 2+ NOTAS SIMULTÁNEAS (ventana persistente de 900 ms desde la 1.ª nota correcta)
+          // 2. Caso PASO POLIFÓNICO DE 2+ NOTAS SIMULTÁNEAS (parcial persistente sin caducidad hasta completar o cambiar de paso)
           if (ev.notas.length >= 2) {
             const esperadas = ev.notas;
             const permitidasTotales = esperadas.concat(ev.notasSostenidas || []);
@@ -7906,8 +8059,7 @@
             function refrescarEstadoAcordeParcial() {
               const confirmadas = esperadas.filter(function (m) { return notasAcumuladasAcorde.has(m); });
               const faltantes = esperadas.filter(function (m) { return !notasAcumuladasAcorde.has(m); });
-              if (!acordeCompletadoEnVentana && confirmadas.length > 0 && faltantes.length > 0 && ventanaAcordeInicioMs !== null) {
-                const restante = Math.max(0, VENTANA_ACORDE_MS - (relojMotorMs - ventanaAcordeInicioMs));
+              if (!acordeCompletadoEnVentana && confirmadas.length > 0 && faltantes.length > 0) {
                 const msg = confirmadas.map(function (m) { return midiANombre(m) + ' ✓'; }).join(' · ') +
                   ' · falta ' + faltantes.map(midiANombre).join(', ');
                 acordeParcialActual = {
@@ -7915,7 +8067,8 @@
                   confirmadas: confirmadas,
                   faltantes: faltantes,
                   mensaje: msg,
-                  restanteMs: Math.round(restante)
+                  restanteMs: null,
+                  persistente: true
                 };
                 mensajeOtraNota = msg;
                 if (feedbackTipo === 'solto_pronto') {
@@ -7923,15 +8076,10 @@
                   feedbackMensaje = '';
                 }
               } else {
-                acordeParcialActual = { activo: false, confirmadas: [], faltantes: [], mensaje: '', restanteMs: 0 };
+                acordeParcialActual = { activo: false, confirmadas: [], faltantes: [], mensaje: '', restanteMs: null, persistente: true };
               }
             }
 
-            // Expirar la ventana completa si pasaron >900 ms desde la 1.ª nota correcta sin completarse
-            if (!acordeCompletadoEnVentana && ventanaAcordeInicioMs !== null && (relojMotorMs - ventanaAcordeInicioMs) > VENTANA_ACORDE_MS) {
-              limpiarAcordeParcial();
-              if (feedbackTipo !== 'nota_erronea') mensajeOtraNota = '';
-            }
             if (!acordeCompletadoEnVentana) {
               notasAcumuladasAcorde.forEach(function (_tsMs, midiKey) {
                 if (!esperadas.includes(midiKey)) {
@@ -8291,6 +8439,7 @@
             modoMano: modoMano,
             acompanamientoActivo: acompanamientoActivo,
             mostrarNombresPartitura: mostrarNombresPartitura,
+            mostrarRecordatorioSostenido: obtenerMostrarRecordatorioSostenido(),
             guiaPracticaVista: guiaPracticaVista,
             pasos: pasosActivos,
             bpm: bpm,
@@ -8357,6 +8506,7 @@
           cambiarModoMano: cambiarModoMano,
           cambiarAcompanamiento: cambiarAcompanamiento,
           cambiarMostrarNombresPartitura: cambiarMostrarNombresPartitura,
+          cambiarMostrarRecordatorioSostenido: cambiarMostrarRecordatorioSostenido,
           marcarGuiaPracticaVista: marcarGuiaPracticaVista,
           configurarBucle: configurarBucle,
           reiniciarCancion: reiniciarCancion,
@@ -8374,6 +8524,16 @@
         };
       }
 
+      function calcularAnchoZoomPiano88(anchoCont, blancasZona) {
+        const cont = Math.max(320, Number(anchoCont) || 844);
+        // En móvil horizontal (>=680px), garantizar 15–18 teclas blancas y >= 45 px por tecla blanca
+        const maxPorAnchoMin = cont >= 680 ? Math.floor(cont / 45) : 18;
+        const tope = Math.max(15, Math.min(18, maxPorAnchoMin));
+        const blancasObjetivo = Math.max(15, Math.min(tope, Math.round(Number(blancasZona) || 16)));
+        const anchoZoom = Math.round((52 * cont) / blancasObjetivo);
+        return Math.max(cont, Math.min(3400, anchoZoom));
+      }
+
       const PianoCore = {
         NOTAS_ES: NOTAS_ES,
         NOMBRES_DEDOS: NOMBRES_DEDOS,
@@ -8384,6 +8544,7 @@
         ALTO_BASE_PARTITURA: ALTO_BASE_PARTITURA,
         FACTOR_TOLERANCIA_AGUANTE: FACTOR_TOLERANCIA_AGUANTE,
         VENTANA_ACORDE_MS: VENTANA_ACORDE_MS,
+        ACORDE_PARCIAL_PERSISTENTE: ACORDE_PARCIAL_PERSISTENTE,
         GRACIA_POST_ACIERTO_MS: GRACIA_POST_ACIERTO_MS,
         FIGURAS_NOTA: FIGURAS_NOTA,
         FIGURAS_SILENCIO: FIGURAS_SILENCIO,
@@ -8423,6 +8584,7 @@
         crearSostenidoVectorialMarkup: crearSostenidoVectorialMarkup,
         detectarSiEsSafari: detectarSiEsSafari,
         calcularGeometriaPiano88: calcularGeometriaPiano88,
+        calcularAnchoZoomPiano88: calcularAnchoZoomPiano88,
         calcularPosturaMano: calcularPosturaMano,
         calcularGeometriaPartitura: calcularGeometriaPartitura,
         calcularXContinuoPartitura: calcularXContinuoPartitura,
@@ -8611,8 +8773,12 @@
         txtSensibilidadValor: document.getElementById('txtSensibilidadValor'),
         chkMostrarNombres: document.getElementById('chkMostrarNombres'),
         chkMostrarNombresPartitura: document.getElementById('chkMostrarNombresPartitura'),
+        chkRecordatorioSostenido: document.getElementById('chkRecordatorioSostenido'),
         chkMostrarManos: document.getElementById('chkMostrarManos'),
         chkVista88Completa: document.getElementById('chkVista88Completa'),
+        barraProcedenciaObra: document.getElementById('barraProcedenciaObra'),
+        bloqueProcedenciaNivel: document.getElementById('bloqueProcedenciaNivel'),
+        mitadPiano: document.getElementById('mitadPiano'),
         btnReiniciar: document.getElementById('btnReiniciar'),
         btnAbrirGuiaPractica: document.getElementById('btnAbrirGuiaPractica'),
         modalGuiaPractica: document.getElementById('modalGuiaPractica'),
@@ -9098,7 +9264,7 @@
        * REPRODUCTOR "ESCUCHAR MELODÍA" CONTINUO A 60 FPS (RELOJ DE AUDIO / rAF)
        * ----------------------------------------------------------------------- */
       function obtenerRelojDemoSeg(usaAudio) {
-        if (usaAudio && audioCtx && typeof audioCtx.currentTime === 'number') {
+        if (usaAudio && audioCtx && audioCtx.state === 'running' && typeof audioCtx.currentTime === 'number') {
           return audioCtx.currentTime;
         }
         return performance.now() / 1000;
@@ -9247,7 +9413,7 @@
         }
         demoPausadaEn = null;
 
-        const usaAudio = Boolean(ctx && typeof ctx.currentTime === 'number');
+        const usaAudio = Boolean(ctx && typeof ctx.currentTime === 'number' && ctx.state === 'running');
         demoActiva = true;
         suavizarSaltoDemo = false;
         demoEstado = {
@@ -9375,6 +9541,8 @@
           if (!pop) return;
           pop.classList.remove('abierto', 'ancla-izquierda', 'ancla-derecha');
           pop.style.display = '';
+          pop.style.left = '';
+          pop.style.right = '';
         });
       }
 
@@ -9410,6 +9578,15 @@
           pop.classList.add('ancla-derecha');
         }
         pop.classList.add('abierto');
+        if (typeof pop.getBoundingClientRect === 'function') {
+          const rect = pop.getBoundingClientRect();
+          if (rect.right > anchoVw - 8 || rect.left < 8) {
+            pop.classList.remove('ancla-izquierda');
+            pop.classList.add('ancla-derecha');
+            pop.style.right = '8px';
+            pop.style.left = 'auto';
+          }
+        }
       }
 
       /**
@@ -9716,9 +9893,7 @@
             }
           }
         }
-        const blancasObjetivo = Math.max(14, Math.min(30, blancasZona));
-        const anchoZoom = Math.floor((52 * anchoCont) / blancasObjetivo);
-        return Math.max(anchoCont, Math.min(2400, anchoZoom));
+        return calcularAnchoZoomPiano88(anchoCont, blancasZona);
       }
 
       function construirMinimapa88() {
@@ -9771,9 +9946,9 @@
             const dot = document.createElement('span');
             dot.style.position = 'absolute';
             dot.style.left = ((info.centroX / anchoTotal) * 100).toFixed(2) + '%';
-            dot.style.top = '3px';
-            dot.style.width = '5px';
-            dot.style.height = '12px';
+            dot.style.top = '1px';
+            dot.style.width = '4px';
+            dot.style.height = '9px';
             dot.style.borderRadius = '2px';
             dot.style.transform = 'translateX(-50%)';
             dot.style.zIndex = '5';
@@ -9811,6 +9986,9 @@
         soltarTodasLasNotasTactiles();
         const ancho = calcularAnchoObjetivoPiano88();
         geomPiano88 = calcularGeometriaPiano88(ancho);
+        if (el.mitadPiano) {
+          el.mitadPiano.classList.toggle('modo-zoom', !forzar88Teclas);
+        }
 
         // Invariante estricto Piano ↔ Manos SVG: escenario.width === geomPiano88.anchoTotal === viewBox width
         el.piano88Escenario.style.width = geomPiano88.anchoTotal + 'px';
@@ -9888,8 +10066,10 @@
         actualizarMinimapa88(null);
       }
 
-      function centrarPiano88EnNotas(midis) {
+      function centrarPiano88EnNotas(midis, opciones) {
         if (!Array.isArray(midis) || midis.length === 0) return;
+        const opts = opciones || {};
+        const forzar = opts.forzar !== false;
         const cont = el.piano88Scroll;
         const anchoCont = cont.clientWidth || window.innerWidth || 844;
         const anchoTotal = Math.max(geomPiano88.anchoTotal || 0, cont.scrollWidth || 0);
@@ -9899,17 +10079,25 @@
           return;
         }
 
-        let sumaX = 0;
-        let cuenta = 0;
+        let minX = Infinity;
+        let maxX = -Infinity;
         for (let i = 0; i < midis.length; i++) {
           const info = geomPiano88.porMidi[midis[i]];
           if (info) {
-            sumaX += info.centroX;
-            cuenta++;
+            if (info.centroX < minX) minX = info.centroX;
+            if (info.centroX > maxX) maxX = info.centroX;
           }
         }
-        if (cuenta === 0) return;
-        const xMedio = sumaX / cuenta;
+        if (!Number.isFinite(minX)) return;
+
+        const scrollActual = Number(cont.scrollLeft) || 0;
+        const margen = (geomPiano88.anchoBlanca || 48) * 2.2;
+        if (!forzar && minX >= scrollActual + margen && maxX <= scrollActual + anchoCont - margen) {
+          actualizarMinimapa88(null);
+          return;
+        }
+
+        const xMedio = (minX + maxX) * 0.5;
         const maxScroll = Math.max(0, anchoTotal - anchoCont);
         const destino = Math.max(0, Math.min(maxScroll, Math.round(xMedio - anchoCont * 0.5)));
         cont.scrollLeft = destino;
@@ -10189,7 +10377,7 @@
               const lbl = document.createElement('span');
               lbl.className = 'etiqueta-sobre-tecla' + (manoObj === 'izquierda' ? ' mano-izquierda' : '');
               lbl.style.left = infoTecla.centroX.toFixed(1) + 'px';
-              lbl.textContent = esConfParcial ? (infoTecla.nombreCorto + ' ✓') : infoTecla.nombreCorto;
+              lbl.textContent = esConfParcial ? (infoTecla.nombre + ' ✓') : infoTecla.nombre;
               el.carrilNombresTeclas.appendChild(lbl);
             }
           }
@@ -10197,6 +10385,16 @@
 
         actualizarCorcheteZonaObra();
         actualizarMinimapa88(objetivosMano);
+
+        if (!forzar88Teclas && est.indiceEvento !== ultimoIndiceScrollPiano) {
+          ultimoIndiceScrollPiano = est.indiceEvento;
+          const seguirMidis = [];
+          objetivosMano.forEach(function (_m, midiKey) { seguirMidis.push(midiKey); });
+          sostenidasMano.forEach(function (_m, midiKey) { seguirMidis.push(midiKey); });
+          if (seguirMidis.length > 0) {
+            centrarPiano88EnNotas(seguirMidis, { forzar: false });
+          }
+        }
 
         // 2. Siluetas de manos (#capaManosSvg) Y pastillas de dedo (#capaPastillasDedos) SIEMPRE visibles
         // en pausa, Escuchar y Practicar (respetando únicamente #chkMostrarManos)
@@ -10286,6 +10484,8 @@
       }
 
       let anchoCabeceraClavesBase = 78;
+      let ultimoIndiceScrollPiano = -1;
+      let ultimaClaveProcedencia = '';
 
       function crearSostenidoVectorialSvgEl(cx, cy, altoCabeza, color, claseExtra, attrsExtra) {
         const hCab = Math.max(6.0, Number(altoCabeza) || 8.3);
@@ -10363,6 +10563,16 @@
         anchoCabeceraClavesBase = 78 + anchoExtraArmadura;
 
         svg.setAttribute('viewBox', '0 0 ' + anchoCabeceraClavesBase + ' ' + altoSvg);
+
+        // Máscara opaca para que ninguna nota pase visiblemente por debajo de claves o armadura
+        svg.appendChild(crearSvgEl('rect', {
+          x: 0,
+          y: 0,
+          width: anchoCabeceraClavesBase,
+          height: altoSvg,
+          fill: '#FAF6EE',
+          class: 'mascara-claves-opaca'
+        }));
 
         // Líneas de referencia alineadas 1:1 con el pentagrama activo (colapsa pentagrama inactivo)
         for (let i = 0; i < 5; i++) {
@@ -10628,7 +10838,7 @@
           }
         }
 
-        // Sostenidos vectoriales accidentales (omite los ya presentes en la armadura de la tonalidad)
+        // Sostenidos vectoriales accidentales + sostenido de cortesía discreto en la 1.ª alteración de armadura de cada compás
         let cuentaSost = 0;
         for (let d = 0; d < detalles.length; d++) {
           const det = detalles[d];
@@ -10637,6 +10847,14 @@
           if (det.sostenido && !cubiertoPorArmadura) {
             const cxS = x - 13.5 - cuentaSost * 9.0;
             grupo.appendChild(crearSostenidoVectorialSvgEl(cxS, det.y, 8.3, 'currentColor'));
+            cuentaSost++;
+          } else if (det.sostenido && cubiertoPorArmadura && det.esSostenidoCortesia) {
+            const cxS = x - 12.2 - cuentaSost * 8.0;
+            grupo.appendChild(crearSostenidoVectorialSvgEl(cxS, det.y, 6.2, 'currentColor', 'sostenido-cortesia-svg', {
+              'data-cortesia': '1',
+              'data-midi': String(det.midi),
+              'data-compas': String(item.compasReal)
+            }));
             cuentaSost++;
           }
         }
@@ -10899,36 +11117,22 @@
         const clasesArmaduraObra = obtenerClasesArmadura(c.tonalidad);
         renderizarCabeceraClavesFija(c.compas, geomPartitura, c.tonalidad);
 
-        // En móvil horizontal ajustar ligeramente pxPorTiempo si un compás quedaría partido en el borde derecho inicial
-        if (esMovilHorizontal() && el.areaPartituraMovil && el.areaPartituraMovil.clientWidth > 200) {
+        // En tira continua, garantizar al menos 2 compases completos de anticipación por delante del cursor (35–40%)
+        if (el.areaPartituraMovil && el.areaPartituraMovil.clientWidth > 200 && geomPartitura.compases.length >= 2) {
           const baseAltoTmp = geomPartitura.altoSvg || ALTO_BASE_AMBAS;
           const altoContTmp = el.areaPartituraMovil.clientHeight || 148;
           const altoDispTmp = Math.min(340, Math.max(112, Math.floor(altoContTmp - 6)));
           const escTmp = Math.min(baseAltoTmp < 140 ? 2.15 : 1.70, altoDispTmp / baseAltoTmp);
-          const anchoVisSvg = el.areaPartituraMovil.clientWidth / (escTmp || 1);
-          if (geomPartitura.anchoSvg > anchoVisSvg && geomPartitura.compases.length >= 2) {
-            let mejorPx = null;
-            let menorError = Infinity;
-            for (let px = 28; px <= 52; px += 2) {
-              const gTest = calcularGeometriaPartitura(c, { modoMano: est.modoMano, pxPorTiempo: px });
-              if (gTest.anchoSvg <= anchoVisSvg - 4) {
-                mejorPx = px;
-                break;
-              }
-              for (let k = 0; k < gTest.compases.length; k++) {
-                const finC = gTest.compases[k].xFin;
-                if (finC <= anchoVisSvg - 6 && finC >= anchoVisSvg - 38) {
-                  const err = Math.abs((anchoVisSvg - 12) - finC);
-                  if (err < menorError) {
-                    menorError = err;
-                    mejorPx = px;
-                  }
-                }
-              }
-            }
-            if (mejorPx !== null) {
-              geomPartitura = calcularGeometriaPartitura(c, { modoMano: est.modoMano, pxPorTiempo: mejorPx });
-            }
+          const anchoLookaheadSvg = (el.areaPartituraMovil.clientWidth * 0.62) / (escTmp || 1);
+          let maxDosCompases = 0;
+          for (let k = 0; k < geomPartitura.compases.length - 1; k++) {
+            const span2 = geomPartitura.compases[k + 1].xFin - geomPartitura.compases[k].xInicio;
+            if (span2 > maxDosCompases) maxDosCompases = span2;
+          }
+          if (maxDosCompases > anchoLookaheadSvg) {
+            const pxBase = geomPartitura.compases.length > 0 ? 36 : 42;
+            const pxAjustado = Math.max(22, Math.floor(pxBase * (anchoLookaheadSvg / maxDosCompases)));
+            geomPartitura = calcularGeometriaPartitura(c, { modoMano: est.modoMano, pxPorTiempo: pxAjustado });
           }
         }
 
@@ -11288,6 +11492,10 @@
           for (let nIdx = 0; nIdx < nombresPart.length; nIdx++) {
             nombresPart[nIdx].style.display = mostrarNombresPartitura ? '' : 'none';
           }
+          const cortesias = reg.nodo.querySelectorAll('.sostenido-cortesia-svg');
+          for (let cIdx = 0; cIdx < cortesias.length; cIdx++) {
+            cortesias[cIdx].style.display = est.mostrarRecordatorioSostenido ? '' : 'none';
+          }
 
           if (!manoActivaEnModo) {
             reg.nodo.style.color = '#9AA1AE';
@@ -11307,8 +11515,8 @@
           }
         }
 
-        // Desplazamiento por ventana de COMPASES COMPLETOS (cero compases cortados por la derecha)
-        // mientras el cursor sigue avanzando suavemente a 60 fps dentro del compás activo
+        // Partitura continua sin saltos de paginación:
+        // nota actual anclada en 35–40 % del ancho (37 %) con >= 2 compases de anticipación
         const enDemoContinua = Boolean(demoActiva && demoEstado && estadoUiPractica === 'practicando');
         const idxContinuo = enDemoContinua ? demoEstado.pasoActual : est.indiceEvento;
         const progresoContinuo = enDemoContinua ? demoEstado.progresoActual : est.progreso;
@@ -11319,44 +11527,11 @@
         const esc = escalaPartitura || 1;
         const anchoPistaPx = geomPartitura.anchoSvg * esc;
         const xContinuoSvg = calcularXContinuoPartitura(geomPartitura, idxContinuo, progresoContinuo, est.modoMano);
-        const listaCompases = geomPartitura.compases || [];
 
-        // Acotar estrictamente el clip derecho al último compás COMPLETO visible
-        let desplazamientoObjetivo = 0;
-        let anchoClipPx = anchoArea;
-
-        if (!arrastrandoPartitura && listaCompases.length > 0 && anchoPistaPx > anchoArea - 2) {
-          // Buscar el compás actual
-          let idxCompAct = 0;
-          for (let ci = 0; ci < listaCompases.length; ci++) {
-            if (xContinuoSvg >= listaCompases[ci].xInicio - 2 && xContinuoSvg <= listaCompases[ci].xFin + 2) {
-              idxCompAct = ci;
-              break;
-            }
-            if (xContinuoSvg > listaCompases[ci].xFin) idxCompAct = ci;
-          }
-          // Elegir página de compases completos empezando en bloques que maximicen el ancho sin partir ninguno
-          let inicioPag = 0;
-          while (inicioPag < listaCompases.length) {
-            const xIniPag = inicioPag === 0 ? 0 : listaCompases[inicioPag].xInicio;
-            let finPag = inicioPag;
-            while (finPag + 1 < listaCompases.length && (listaCompases[finPag + 1].xFin - xIniPag) * esc <= anchoArea - 10) {
-              finPag++;
-            }
-            if (idxCompAct <= finPag || finPag === listaCompases.length - 1) {
-              desplazamientoObjetivo = Math.max(Math.min(0, anchoArea - anchoPistaPx), -xIniPag * esc);
-              anchoClipPx = Math.min(anchoArea - 6, Math.max(40, (listaCompases[finPag].xFin * esc + desplazamientoObjetivo) + 2));
-              break;
-            }
-            inicioPag = finPag + 1;
-          }
-        } else {
-          const xCursorBase = Math.round(Math.max(58, Math.min(165, anchoArea * 0.20)));
-          const rawDesplazamiento = (xCursorBase - xContinuoSvg * esc) + offsetArrastreManualPartitura;
-          const minDesp = Math.min(0, anchoArea - anchoPistaPx);
-          desplazamientoObjetivo = Math.max(minDesp, Math.min(0, rawDesplazamiento));
-          anchoClipPx = anchoArea;
-        }
+        const xCursorBase = Math.round(anchoArea * 0.37);
+        const rawDesplazamiento = (xCursorBase - xContinuoSvg * esc) + offsetArrastreManualPartitura;
+        const minDesp = Math.min(0, anchoArea - anchoPistaPx);
+        const desplazamientoObjetivo = Math.max(minDesp, Math.min(0, rawDesplazamiento));
 
         const seguimientoDirecto = (
           xPartituraVisual === null ||
@@ -11369,7 +11544,7 @@
           xPartituraVisual = desplazamientoObjetivo;
         } else {
           const dt = Math.max(0.001, Math.min(0.1, typeof dtSeg === 'number' ? dtSeg : 0.016));
-          const velocidad = enDemoContinua ? 18 : 22;
+          const velocidad = enDemoContinua ? 20 : 14;
           const alpha = 1 - Math.exp(-dt * velocidad);
           xPartituraVisual += (desplazamientoObjetivo - xPartituraVisual) * alpha;
           if (Math.abs(desplazamientoObjetivo - xPartituraVisual) < 0.35) {
@@ -11379,14 +11554,8 @@
         }
 
         el.pistaPartituraEnvoltorio.style.transform = 'translate3d(' + xPartituraVisual.toFixed(2) + 'px, 0, 0)';
-        // Recortar también el número de compás que asome en el borde derecho de la página
-        const xDerLocal = anchoClipPx - xPartituraVisual;
-        const clipDer = Math.max(0, Math.ceil(anchoPistaPx - xDerLocal));
-        const clipIzq = Math.max(0, Math.floor(-xPartituraVisual));
         if (el.pistaPartituraEnvoltorio.style) {
-          el.pistaPartituraEnvoltorio.style.clipPath = (!arrastrandoPartitura && (clipDer > 2 || clipIzq > 2))
-            ? ('inset(0px ' + (clipDer + 2) + 'px 0px ' + clipIzq + 'px)')
-            : '';
+          el.pistaPartituraEnvoltorio.style.clipPath = '';
         }
 
         // Posicionar el cursor sincronizado exactamente sobre la nota activa (inicio clampeado, centro fluido y final clampeado)
@@ -11474,6 +11643,38 @@
 
         el.txtTituloTopPausa.textContent = c.tituloCorto || c.titulo;
         el.txtNivelTopPausa.textContent = est.nivelEtiqueta + ' ▾';
+        el.vistaPractica.setAttribute('data-mano', est.modoMano);
+        const escuchandoTop = Boolean(demoActiva && estadoUiPractica === 'practicando');
+        if (escuchandoTop) {
+          el.vistaPractica.setAttribute('data-escuchando', '1');
+        } else if (typeof el.vistaPractica.removeAttribute === 'function') {
+          el.vistaPractica.removeAttribute('data-escuchando');
+        } else {
+          el.vistaPractica.setAttribute('data-escuchando', '0');
+        }
+
+        // Procedencia, licencia y tipo de arreglo visibles dentro de la obra
+        const claveProc = est.cancionId + ':' + est.nivelActual;
+        if (ultimaClaveProcedencia !== claveProc) {
+          ultimaClaveProcedencia = claveProc;
+          const proc = c.procedencia || {};
+          const lic = c.licencia || {};
+          const tipoLabel = proc.tipo === 'original' ? 'Original didáctico' : 'Arreglo propio';
+          const fuenteTxt = proc.fuente || 'Fuente no especificada';
+          const licTxt = lic.codigo || 'Licencia no especificada';
+          if (el.barraProcedenciaObra) {
+            el.barraProcedenciaObra.innerHTML =
+              '<span><strong>' + tipoLabel + '</strong> · ' + fuenteTxt + '</span>' +
+              '<span>' + licTxt + '</span>';
+          }
+          if (el.bloqueProcedenciaNivel) {
+            el.bloqueProcedenciaNivel.innerHTML =
+              '<div><strong style="color:var(--marfil);">' + (proc.obraOriginal || c.titulo) + '</strong></div>' +
+              '<div>Tipo: ' + tipoLabel + '</div>' +
+              '<div>Fuente: ' + fuenteTxt + '</div>' +
+              '<div>Licencia: ' + licTxt + '</div>';
+          }
+        }
 
         // Popover Nivel dinámico (2 o 3 niveles reales según obra, sin asumir Experto ni crashear)
         const mapaNivelesUi = [
@@ -11541,6 +11742,9 @@
         }
         if (el.chkVista88Completa) {
           el.chkVista88Completa.checked = forzar88Teclas;
+        }
+        if (el.chkRecordatorioSostenido) {
+          el.chkRecordatorioSostenido.checked = Boolean(est.mostrarRecordatorioSostenido);
         }
 
         // Popover Velocidad y BPM
@@ -12153,11 +12357,17 @@
 
           soltarTodasLasNotasTactiles();
           detenerVocesDemo();
+          el.vistaPractica.setAttribute('data-mano', nuevoModo);
           motor.cambiarModoMano(nuevoModo, tiempoMusicalExacto);
           cerrarPopovers();
           reconstruirPiano88();
           reconstruirPartituraCancion();
           poblarControlesBucleCancion();
+          requestAnimationFrame(function () {
+            if (pantallaActual !== 'practica') return;
+            actualizarEscalaPartitura();
+            renderizarPractica(0.016, true);
+          });
 
           const estDespues = motor.obtenerEstado();
           const pasoNuevo = estDespues.eventoActual;
@@ -12232,6 +12442,13 @@
           motor.cambiarMostrarNombresPartitura(mostrarNombresPartitura);
           renderizarPractica();
         });
+
+        if (el.chkRecordatorioSostenido) {
+          el.chkRecordatorioSostenido.addEventListener('change', function () {
+            motor.cambiarMostrarRecordatorioSostenido(el.chkRecordatorioSostenido.checked);
+            renderizarPractica();
+          });
+        }
 
         el.chkMostrarManos.addEventListener('change', function () {
           mostrarManosYDigitacion = el.chkMostrarManos.checked;
