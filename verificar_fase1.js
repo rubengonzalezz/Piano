@@ -317,7 +317,7 @@ function crearStorageMemoria() {
     const est = motor.obtenerEstado();
     assert.strictEqual(est.indiceEvento, 0, 'No debe avanzar cuando suena Sol4 en lugar de Mi4');
     assert.strictEqual(est.progreso, 0, 'No debe acumular aguante con nota distinta');
-    assert.strictEqual(est.mensajeOtraNota, 'Escuchado: Sol4 · Tocaba: Mi4');
+    assert.strictEqual(est.mensajeOtraNota, 'Escuchado: Sol4 · Esperado: Fa#4');
     assert.strictEqual(est.fallos, 1, 'Solo cuenta 1 fallo por pulsación sostenida errónea, sin castigar por frame');
   });
 
@@ -353,7 +353,8 @@ function crearStorageMemoria() {
 
     const estCorto = motor.obtenerEstado();
     assert.strictEqual(estCorto.indiceEvento, 0, 'Una blanca tocada 0,25 s NO debe avanzar');
-    assert.ok(estCorto.progreso > 0.11 && estCorto.progreso < 0.14, 'Debe conservar ~12,5% acumulado, obtenido: ' + estCorto.progreso);
+    // Con tolerancia 75 % (2,0 s * 0,75 = 1,5 s), 0,25 s equivale a ~16,7 %
+    assert.ok(estCorto.progreso > 0.15 && estCorto.progreso < 0.19, 'Debe conservar ~16,7% acumulado (tolerancia 75%), obtenido: ' + estCorto.progreso);
 
     // Ahora vuelve a tocar Do3 con decaimiento acústico (cae bajo umbralAtaque pero sigue sobre umbralCola)
     motor.procesarTick({ dt: 0.0001, rms: umb.umbralAtaque * 1.6, midiMicro: midiObj, confianzaMicro: 0.90, microActivo: true });
@@ -424,24 +425,24 @@ function crearStorageMemoria() {
     motor.cambiarBpm(60);
     const umb = motor.obtenerUmbrales();
 
-    // Completar primer Mi4
+    // Completar primer Fa#4 (Re mayor)
     for (let i = 0; i < 22; i++) {
-      motor.procesarTick({ dt: 0.05, rms: umb.umbralAtaque * 2.0, midiMicro: 64, confianzaMicro: 0.94, microActivo: true });
+      motor.procesarTick({ dt: 0.05, rms: umb.umbralAtaque * 2.0, midiMicro: 66, confianzaMicro: 0.94, microActivo: true });
     }
     assert.strictEqual(motor.obtenerEstado().indiceEvento, 1);
     assert.strictEqual(motor.obtenerEstado().requiereRearme, true);
 
     // La cuerda decae durante 150 ms sin llegar a apagarse del todo (queda por encima de umbralCola)
     for (let i = 0; i < 3; i++) {
-      motor.procesarTick({ dt: 0.05, rms: umb.umbralAtaque * 0.8, midiMicro: 64, confianzaMicro: 0.90, microActivo: true });
+      motor.procesarTick({ dt: 0.05, rms: umb.umbralAtaque * 0.8, midiMicro: 66, confianzaMicro: 0.90, microActivo: true });
     }
     assert.strictEqual(motor.obtenerEstado().requiereRearme, true);
 
     // Nuevo golpe de martillo claro (>= 1.55x sobre el mínimo posterior) sostenido 1.0 s
     for (let i = 0; i < 21; i++) {
-      motor.procesarTick({ dt: 0.05, rms: umb.umbralAtaque * 1.6, midiMicro: 64, confianzaMicro: 0.95, microActivo: true });
+      motor.procesarTick({ dt: 0.05, rms: umb.umbralAtaque * 1.6, midiMicro: 66, confianzaMicro: 0.95, microActivo: true });
     }
-    assert.strictEqual(motor.obtenerEstado().indiceEvento, 2, 'El nuevo ataque claro debe desbloquear y completar el segundo Mi4');
+    assert.strictEqual(motor.obtenerEstado().indiceEvento, 2, 'El nuevo ataque claro debe desbloquear y completar el segundo Fa#4');
   });
 
   /* -------------------------------------------------------------------------
@@ -501,7 +502,7 @@ function crearStorageMemoria() {
 
     assert.ok(totalPuntillos >= 10, 'Debe haber abundantes figuras con puntillo');
     assert.ok(totalNotasLargas >= 15, 'Debe haber notas largas (blancas, blancas con puntillo, redondas)');
-    assert.ok(totalSilencios >= 5, 'Debe haber silencios reales con duración');
+    assert.ok(totalSilencios >= 3, 'Debe haber silencios reales con duración');
   });
 
   probar('Cambiar el BPM de 60 a 120 reduce los segundos exactamente a la mitad', function () {
@@ -538,8 +539,9 @@ function crearStorageMemoria() {
       if (c.id === 'canon-pachelbel') {
         const notasCanon = c.eventos.filter(function (e) { return e.tipo === 'nota'; }).map(function (e) { return e.notas[0]; });
         assert.ok(notasCanon.includes(43), 'El Canon debe incluir Sol2 (MIDI 43)');
+        assert.ok(notasCanon.includes(42), 'El Canon en Re mayor debe incluir Fa#2 (MIDI 42)');
         assert.ok(notasCanon.includes(45), 'El Canon debe incluir La2 (MIDI 45)');
-        assert.ok(midisTeclado.has(43) && midisTeclado.has(45), 'El teclado del Canon debe incluir Sol2 y La2');
+        assert.ok(midisTeclado.has(43) && midisTeclado.has(42) && midisTeclado.has(45), 'El teclado del Canon debe incluir Fa#2, Sol2 y La2');
       }
     }
   });

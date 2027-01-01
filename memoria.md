@@ -99,3 +99,21 @@ Construir una webapp personal, 100 % gratuita, privada y en español (notas `Do,
 - **Bloque 1 (Corrección musical y validador):** Aprobado sin regresiones (**5/5**, `6/6` obras / `18/18` arreglos, `9/9` doradas negativas).
 - **Bloque 2 (estabilidad Safari, manos siempre visibles, iconos y progreso real):** Aprobado por el Checker en Chrome real `844×390` + auditoría WebKit (**5/5**, `21/21` en `verificar_fase2.js`) y subido a GitHub → Netlify. Nota honesta: `safaridriver` (Safari 18.6) en este Mac requiere activar *«Permitir automatización remota»* en Safari → Desarrollo para automatización directa; falta la confirmación final en Safari real del usuario.
 - **Siguiente paso:** Esperar la prueba del usuario en **Safari móvil horizontal** (secuencia de 2 obras seguidas) y su aprobación antes de iniciar el **Bloque 3**.
+
+### Auditoría de procedencia musical y 11 correcciones previas al Bloque 4 (Aprobado Checker Chrome `844×390`: **5/5**)
+- **Procedencia auditada y documentada en [procedencia_musical.md](file:///Users/ruben/Desktop/PROYECTO%20PIANO/procedencia_musical.md):**
+  - `cinco-dedos` rehecha sobre *J'ai du bon tabac* (tradicional francés, *La Clé du Caveau*, 1811, DP).
+  - `estrellita` Intermedio rehecha con melodía original de Mozart K. 265 + bajo contrapuntístico original en A1 y Alberti en B/A2.
+  - `cumpleanos` (Hill, 1893, DP) subida a `Sol4–Sol5` (cero solapamiento con mano izquierda `Fa2–Sol3`).
+  - `para-elisa` (Beethoven WoO 59, DP) con compás final completo `3t` (`compasFinalCompleto: true`) y enlace `Mi4(1)–Mi5(5)` sin `5→5` sin aviso.
+  - `canon-pachelbel` Principiante rehecha con tema reconocible de Violín I (PWC 37, DP) y bajo ostinato en blancas cambiando a mitad de compás (Intermedio/Experto: variaciones didácticas propias CC0-1.0 sobre el mismo ostinato).
+  - `himno-alegria` (Beethoven Op. 125, DP) intacta en Re mayor (`Fa#`, `Do#`) con edición Breitkopf & Härtel (1864) documentada.
+- **Correcciones funcionales y visuales en [index.html](file:///Users/ruben/Desktop/PROYECTO%20PIANO/index.html):**
+  1. Mano dibujada respetando tonalidad/armadura (incluidas negras), sin duplicar texto en dedo activo cuando hay `.pastilla-dedo` (`dx = 0,04 px` sobre `Do#3`), ocultando dedos inactivos en arpegios (`esArpegioEnCompas`).
+  2. Ventana de acorde persistente **900 ms** desde la 1.ª nota correcta aunque se suelte, con estado visual `Re3 ✓ · falta Fa#4` prioritario en franja y teclas (`.acorde-confirmada` / `.acorde-falta`).
+  3. Portadas fieles con **Clave de Sol vectorial** (`.clave-sol-portada`), armadura y 100 % de cabezas de compases 1–2 sin muestrear ni saltar.
+  4. Partitura paginada por **compases completos** (`clipPath` local sin recortar compases ni números a la derecha) y popovers anclados en el lado opuesto al cursor (`overlap: false`).
+  5. Guía previa de **3 pantallas** (`1 · Posición`, `2 · Micrófono`, `3 · Aguante y acordes`) verificada sin recortes en `844×390`.
+  6. Estado limpio: `bpmPorNivel` por nivel sin herencia; tarjetas de biblioteca abren nivel por defecto (`Principiante` / `Etapa 1`), compás 1 y tempo recomendado; «Seguir practicando» retoma posición y nivel.
+  7. Feedback de soltar pronto con tiempo concreto: `Soltaste pronto · aguanta ~X,X s`.
+- **Suites en verde:** `validador_musical.js` (`6/6` obras, `15/15` arreglos, `12/12` doradas), `verificar_fase1.js` (`18/18`), `verificar_fase2.js` (`26/26`, incluidas `F2.19`–`F2.23`). Checker en Chrome real `844×390` **5/5** (Ronda 2).

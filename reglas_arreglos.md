@@ -38,7 +38,7 @@ Este documento define las normas estrictas de calidad musical, pedagógica y leg
 
 1. **Sincronización exacta:** la suma total de tiempos de la mano derecha y de la mano izquierda debe ser idéntica (`|totalDer - totalIzq| < 0,0001`).
 2. **Suma exacta por compás:** cada compás completo suma exactamente los tiempos de la indicación de compás (`4/4` = 4t, `3/4` = 3t, `2/4` = 2t), y ningún evento cruza una barra divisoria.
-3. **Anacrusa y compensación obligatoria:** cuando `anacrusaTiempos > 0` (*Cumpleaños feliz* y *Para Elisa*), la anacrusa ocupa el **compás 0** y el **último compás se compensa** (`anacrusaTiempos + duracionUltimoCompas === tiemposPorCompas`).
+3. **Anacrusa y compensación obligatoria (o compás final completo explícito):** cuando `anacrusaTiempos > 0` (*Cumpleaños feliz*), la anacrusa ocupa el **compás 0** y el **último compás se compensa** (`anacrusaTiempos + duracionUltimoCompas === tiemposPorCompas`), salvo que el arreglo declare explícitamente `compasFinalCompleto: true` (*Para Elisa*), en cuyo caso el último compás suma un compás completo (`tiemposPorCompas`).
 4. **Figuras estándar:** duraciones reales reconocidas (`4`, `3`, `2`, `1.5`, `1`, `0.75`, `0.5`, `0.25` tiempos).
 
 ---
