@@ -55,6 +55,8 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      min-height: 100%;
+      overflow-x: hidden;
       background: var(--noche-bg);
       color: var(--marfil);
       font-family: var(--fuente-sans);
@@ -462,9 +464,8 @@
     #vista-practica {
       position: fixed;
       inset: 0;
-      width: 100vw;
-      height: 100vh;
-      height: 100dvh;
+      width: 100%;
+      height: 100%;
       display: flex;
       flex-direction: column;
       background: var(--noche-bg);
@@ -867,7 +868,193 @@
     }
 
     .sostenido-cortesia-svg {
-      opacity: 0.72;
+      opacity: 0.82;
+    }
+
+    .chip-flotante-practica {
+      display: none;
+      position: absolute;
+      top: 5px;
+      right: max(8px, env(safe-area-inset-right));
+      z-index: 25;
+      pointer-events: none;
+      max-width: 64%;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(24, 22, 20, 0.80);
+      color: #FAF6EE;
+      font-size: 0.70rem;
+      font-weight: 650;
+      line-height: 1.35;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chip-flotante-practica.visible {
+      display: inline-block;
+    }
+
+    .chip-flotante-practica.fb-parcial {
+      background: rgba(41, 102, 152, 0.90);
+      color: #F4F9FD;
+    }
+
+    .chip-flotante-practica.fb-error {
+      background: rgba(180, 56, 56, 0.92);
+      color: #FFFFFF;
+    }
+
+    .chip-flotante-practica.fb-solto {
+      background: rgba(168, 126, 40, 0.92);
+      color: #FFF9EB;
+    }
+
+    .chip-flotante-practica.fb-acierto {
+      background: rgba(34, 138, 96, 0.90);
+      color: #FFFFFF;
+    }
+
+    .chip-flotante-practica.fb-desp {
+      background: rgba(26, 126, 118, 0.92);
+      color: #FFFFFF;
+    }
+
+    /* Overlay de pausa en móvil horizontal (reemplaza bandas permanentes) */
+    .overlay-pausa-movil {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: rgba(12, 10, 9, 0.76);
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    }
+
+    .ov-barra-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .ov-barra-top::-webkit-scrollbar {
+      display: none;
+    }
+
+    .ov-grupo {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .ov-btn {
+      height: 32px;
+      padding: 0 9px;
+      border-radius: 9px;
+      border: 1px solid rgba(245, 239, 230, 0.20);
+      background: rgba(27, 24, 21, 0.92);
+      color: var(--marfil);
+      font-size: 0.74rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .ov-btn.activo {
+      border-color: var(--marfil);
+      background: rgba(58, 51, 44, 0.96);
+    }
+
+    .ov-btn.ov-btn-detener {
+      border-color: rgba(224, 108, 108, 0.62);
+      color: #F7BABA;
+      background: rgba(90, 32, 32, 0.85);
+    }
+
+    .ov-centro {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .ov-centro-fila {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ov-btn-play-grande {
+      height: 54px;
+      padding: 0 28px;
+      border-radius: 999px;
+      border: 0;
+      background: var(--cta-bg);
+      color: var(--cta-txt);
+      font-size: 1.02rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+      touch-action: manipulation;
+    }
+
+    .ov-estado-demo {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #F5DFB0;
+      background: rgba(45, 34, 18, 0.92);
+      border: 1px solid rgba(232, 201, 122, 0.45);
+      border-radius: 999px;
+      padding: 4px 12px;
+      text-align: center;
+      max-width: min(680px, 94vw);
+    }
+
+    .ov-pie-info {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .ov-info-nota-fila {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.80rem;
+      color: var(--marfil);
+      background: rgba(27, 24, 21, 0.90);
+      border: 1px solid rgba(245, 239, 230, 0.14);
+      border-radius: 999px;
+      padding: 4px 14px;
+    }
+
+    .ov-procedencia-linea {
+      font-size: 0.65rem;
+      color: var(--marfil-sec);
+      max-width: 96vw;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .columna-claves-fija {
@@ -1244,6 +1431,18 @@
       height: calc(100% - 22px);
     }
 
+    /* En modo Zoom sin laterales oscurecidos */
+    .mitad-piano.modo-zoom .tecla88.blanca.fuera-rango {
+      background: #F7F3EC;
+      border-color: #C8C0B4;
+      opacity: 1;
+    }
+
+    .mitad-piano.modo-zoom .tecla88.negra.fuera-rango {
+      background: #1B1815;
+      opacity: 1;
+    }
+
     .minimapa-88.visible {
       display: block;
     }
@@ -1368,7 +1567,7 @@
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      padding-bottom: 5px;
+      padding-bottom: max(5px, env(safe-area-inset-bottom));
     }
 
     .tecla88.negra {
@@ -1713,8 +1912,8 @@
       }
     }
 
-    /* Móvil horizontal 844x390: cabecera 36px + partitura ~39.5% + franja 40px grande + teclado ~39% */
-    @media (max-height: 440px) {
+    /* Móvil horizontal 874x402 (iPhone 17), 852x393 (iPhone 15), 844x390: 100% pantalla 50/50 sin bandas fijas */
+    @media (max-height: 460px) {
       #vista-biblioteca {
         padding-top: max(8px, env(safe-area-inset-top));
         padding-bottom: max(12px, env(safe-area-inset-bottom));
@@ -1754,53 +1953,14 @@
         gap: 4px;
       }
 
+      /* Sin cabecera, sin banda de texto, sin fila de procedencia y sin minimapa permanentes */
       .barra-piano-top {
-        flex: 0 0 31px;
-        min-height: 31px;
-        padding: max(3px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 3px max(6px, env(safe-area-inset-left));
-        gap: 3px;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-      }
-      .barra-piano-top::-webkit-scrollbar {
         display: none;
-      }
-      .top-grupo-izq,
-      .top-der-iconos {
         gap: 3px;
       }
       .ico-ctrl {
-        width: 11px;
-        height: 11px;
-      }
-      .ico-mano-ctrl {
         width: 12px;
         height: 12px;
-      }
-      .btn-top-txt {
-        height: 24px;
-        font-size: 0.66rem;
-        padding: 0 5px;
-        gap: 3px;
-      }
-      .btn-top-txt.primario-play {
-        padding: 0 8px;
-      }
-      .btn-nivel-top {
-        height: 24px;
-        font-size: 0.66rem;
-        padding: 0 6px;
-        gap: 5px;
-        min-width: 0;
-        max-width: 192px;
-        flex-shrink: 1;
-      }
-      .top-titulo-discreto {
-        font-size: 0.70rem;
-      }
-      .badge-nivel-top {
-        font-size: 0.64rem;
       }
       .sufijo-bpm {
         display: none;
@@ -1808,63 +1968,53 @@
       .micro-linea-texto {
         display: none;
       }
+      .franja-estado-teclado {
+        display: none;
+      }
+      .barra-procedencia-obra {
+        display: none;
+      }
+      .minimapa-88,
+      .minimapa-88.visible {
+        display: none !important;
+      }
       .mitad-partitura {
-        flex: 0 0 38%;
-        margin-top: 2px;
-        border-bottom-left-radius: 0;
-        border-bottom-right-radius: 0;
-        border-bottom: none;
+        flex: 1 1 50%;
+        height: 50%;
+        margin: 0;
+        border: none;
+        border-bottom: 1px solid var(--noche-borde);
+        border-radius: 0;
+        padding-top: env(safe-area-inset-top);
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
       }
       #vista-practica[data-mano="derecha"] .mitad-partitura,
       #vista-practica[data-mano="izquierda"] .mitad-partitura {
-        flex: 0 0 27%;
-      }
-      .franja-estado-teclado {
-        flex: 0 0 24px;
-        min-height: 24px;
-        height: 24px;
-        margin: 0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
-        padding: 0 10px;
-        border-top: 1px solid rgba(24, 22, 20, 0.16);
-        border-top-left-radius: 0;
-        border-top-right-radius: 0;
-        border-bottom-left-radius: 12px;
-        border-bottom-right-radius: 12px;
-        gap: 8px;
-      }
-      .franja-nota-actual {
-        font-size: 0.96rem;
-      }
-      .franja-dato {
-        font-size: 0.76rem;
-      }
-      .franja-dato-sec {
-        font-size: 0.74rem;
-      }
-      .aviso-desplazamiento {
-        font-size: 0.76rem;
-      }
-      .pildora-aviso {
-        font-size: 0.72rem;
-        padding: 0 6px;
-        line-height: 1.3;
-      }
-      .btn-vista-teclado {
-        height: 19px;
-        font-size: 0.67rem;
-        padding: 0 7px;
+        flex: 0 0 42%;
+        height: 42%;
       }
       .mitad-piano {
-        flex: 1 1 47%;
-        min-height: 170px;
-        margin-top: 3px;
-        padding-bottom: max(6px, env(safe-area-inset-bottom));
+        flex: 1 1 50%;
+        min-height: 0;
+        margin: 0;
+        border-top: none;
+        padding-top: 0;
+        padding-left: env(safe-area-inset-left);
+        padding-right: env(safe-area-inset-right);
+        padding-bottom: 0;
+      }
+      #vista-practica[data-estado="pausa"] #overlayPausaMovil {
+        display: flex;
       }
       .popover-blanco {
-        top: 34px;
-        max-height: calc(100dvh - 42px);
+        top: max(6px, env(safe-area-inset-top));
+        max-height: calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+        overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 10px 12px;
         gap: 8px;
+        z-index: 70;
       }
       #modalGuiaPractica .modal-limpio {
         max-width: 560px;
@@ -2073,6 +2223,7 @@
         <span class="pop-sublabel">Secciones rápidas</span>
         <div id="contenedorSeccionesBucle" style="display:flex;flex-wrap:wrap;gap:5px;"></div>
       </div>
+      <button id="btnRepetirCompasActual" type="button" class="btn-sobrio" style="width:100%;">Repetir compás actual</button>
       <div class="pop-fila" style="padding-top:6px;border-top:1px solid var(--noche-borde);color:var(--marfil-sec);">
         <span>Repeticiones limpias</span>
         <strong id="txtRepeticionesBucle" style="color:var(--marfil);">0</strong>
@@ -2104,9 +2255,10 @@
         </div>
         <div class="pop-fila">
           <button id="btnBpmMenos" type="button" class="btn-sobrio" style="padding:4px 9px;min-height:28px;">−5</button>
-          <input id="sliderBpm" type="range" min="40" max="160" step="1" value="80" aria-label="Ajustar BPM">
+          <input id="sliderBpm" type="range" min="20" max="160" step="1" value="80" aria-label="Ajustar BPM">
           <button id="btnBpmMas" type="button" class="btn-sobrio" style="padding:4px 9px;min-height:28px;">+5</button>
         </div>
+        <span id="txtAvisoSueloBpm" class="pop-sublabel oculto" style="color:#E8C97A;"></span>
       </div>
     </div>
 
@@ -2191,6 +2343,7 @@
 
         <div id="areaPartituraMovil" class="area-partitura-movil">
           <div id="insigniaBucleActiva" class="insignia-bucle-activa oculto">Bucle c. 1–2 · 0 limpias</div>
+          <div id="chipFlotantePractica" class="chip-flotante-practica" aria-live="polite"></div>
 
           <div id="pistaPartituraEnvoltorio" class="pista-partitura-envoltorio">
             <svg id="pistaPartituraSvg" height="192"></svg>
@@ -2258,6 +2411,92 @@
         </div>
       </div>
     </section>
+
+    <!-- OVERLAY DE PAUSA PARA MÓVIL HORIZONTAL (SE OCULTA AL REANUDAR) -->
+    <div id="overlayPausaMovil" class="overlay-pausa-movil" role="dialog" aria-label="Menú de práctica en pausa">
+      <div class="ov-barra-top">
+        <div class="ov-grupo">
+          <button id="ovBtnVolver" type="button" class="ov-btn" aria-label="Volver a la biblioteca">
+            <svg class="ico-ctrl" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>
+            <span>Inicio</span>
+          </button>
+          <button id="ovBtnNivel" type="button" class="ov-btn" aria-label="Cambiar nivel de la obra">
+            <span id="ovTxtTitulo">Obra</span>
+            <span id="ovTxtNivel" style="color:var(--marfil-sec);">Principiante ▾</span>
+          </button>
+          <button id="ovBtnMicro" type="button" class="ov-btn" aria-label="Activar o pausar micrófono">
+            <span id="ovPuntoMicro" class="punto-estado-micro"></span>
+            <span id="ovTxtMicro">Micro</span>
+          </button>
+        </div>
+        <div class="ov-grupo">
+          <button id="ovBtnBucle" type="button" class="ov-btn" aria-label="Bucle de compases">
+            <svg class="ico-ctrl" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.5A4 4 0 0 1 6.5 3h6"/><path d="M10.5 1.3L12.8 3l-2.3 1.7"/><path d="M13.5 9.5a4 4 0 0 1-4 3.5h-6"/><path d="M5.5 14.7L3.2 13l2.3-1.7"/></svg>
+            <span>Bucle</span>
+          </button>
+          <button id="ovBtnRepetirCompas" type="button" class="ov-btn" aria-label="Repetir compás actual">
+            <span>Rep. c.</span>
+          </button>
+          <button id="ovBtnManos" type="button" class="ov-btn" aria-label="Elegir mano">
+            <span id="ovIconoMano" class="ico-mano-ctrl" aria-hidden="true"></span>
+            <span id="ovTxtMano">Ambas</span>
+          </button>
+          <button id="ovBtnVelocidad" type="button" class="ov-btn" aria-label="Tempo y modo">
+            <span id="ovTxtBpm">76</span>
+          </button>
+          <button id="ovBtnMapa88" type="button" class="ov-btn" aria-label="Alternar Mapa 88 y Zoom">
+            <span>Mapa 88</span>
+          </button>
+          <button id="ovBtnAjustes" type="button" class="ov-btn" aria-label="Ajustes">
+            <svg class="ico-ctrl" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="2.3"/><path d="M8 2v1.6M8 12.4V14M2 8h1.6M12.4 8H14M3.8 3.8l1.1 1.1M11.1 11.1l1.1 1.1M12.2 3.8l-1.1 1.1M4.9 11.1l-1.1 1.1"/></svg>
+            <span>Ajustes</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="ov-centro">
+        <div class="ov-centro-fila">
+          <button id="ovBtnInicio" type="button" class="ov-btn" aria-label="Volver al compás 1">
+            <svg class="ico-ctrl" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3.5" y1="3.5" x2="3.5" y2="12.5"/><path d="M12.5 3.8L6.5 8l6 4.2z" fill="currentColor"/></svg>
+            <span>c. 1</span>
+          </button>
+          <button id="ovBtnPlayGrande" type="button" class="ov-btn-play-grande" aria-label="Practicar o reanudar">
+            <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.2 2.8L13.2 8l-9 5.2z"/></svg>
+            <span id="ovTxtPlayGrande">Reproducir</span>
+          </button>
+          <button id="ovBtnEscuchar" type="button" class="ov-btn" aria-label="Escuchar o reanudar demo">
+            <svg class="ico-ctrl" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 11.5V4.2l6-1.2v7.2"/><circle cx="4.8" cy="11.8" r="2" fill="currentColor"/><circle cx="10.8" cy="10.5" r="2" fill="currentColor"/></svg>
+            <span id="ovTxtEscuchar">Escuchar</span>
+          </button>
+          <button id="ovBtnDetenerDemo" type="button" class="ov-btn ov-btn-detener oculto" aria-label="Detener demo y volver al inicio">
+            <svg class="ico-ctrl" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1.4"/></svg>
+            <span>Detener</span>
+          </button>
+        </div>
+        <div id="ovEstadoDemoPausada" class="ov-estado-demo oculto" role="status"></div>
+      </div>
+
+      <div class="ov-pie-info">
+        <div class="ov-info-nota-fila">
+          <strong id="ovInfoNota">Do4</strong>
+          <span id="ovInfoDetalle">Dedo 1 · Negra · Compás 1 / 8 · Siguiente: Re4</span>
+        </div>
+        <div id="ovProcedenciaLinea" class="ov-procedencia-linea"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIRMACIÓN DE CAMBIO DE NIVEL A MITAD DE OBRA -->
+  <div id="modalConfirmarNivel" class="modal-velo" role="dialog" aria-modal="true" aria-labelledby="tituloConfirmarNivel">
+    <div class="modal-limpio">
+      <h2 id="tituloConfirmarNivel">Cambiar de nivel</h2>
+      <div id="txtMensajeConfirmarNivel" class="cal-caja"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;">
+        <button id="btnCancelarCambioNivel" type="button" class="btn-sobrio">Cancelar</button>
+        <button id="btnConfirmarNivelMantenerTempo" type="button" class="btn-sobrio">Mantener tempo actual</button>
+        <button id="btnConfirmarNivelTempoNuevo" type="button" class="btn-sobrio primario">Usar tempo del nivel</button>
+      </div>
+    </div>
   </div>
 
   <!-- =====================================================================
@@ -2491,7 +2730,7 @@
       function limitarBpm(bpm) {
         const n = Number(bpm);
         if (!Number.isFinite(n)) return 80;
-        return Math.min(160, Math.max(40, Math.round(n)));
+        return Math.min(160, Math.max(20, Math.round(n)));
       }
 
       function calcularSegundos(tiempos, bpm) {
@@ -5103,6 +5342,26 @@
         }
 
         const tiemposOrdenados = Array.from(puntosSet).sort(function (a, b) { return a - b; });
+        const tieneAlteracionEnTiempo = new Map();
+        const tienePuntilloEnTiempo = new Map();
+        function marcarEventosEnMapas(listaEvs) {
+          for (let i = 0; i < listaEvs.length; i++) {
+            const evM = listaEvs[i];
+            if (evM.tipo !== 'nota') continue;
+            if (evM.tiempos === 3 || evM.tiempos === 1.5 || evM.tiempos === 0.75) {
+              tienePuntilloEnTiempo.set(evM.tiempoInicio, true);
+            }
+            for (let j = 0; j < evM.notas.length; j++) {
+              const diatM = midiAPasoDiatonico(evM.notas[j]);
+              if (diatM.sostenido) {
+                tieneAlteracionEnTiempo.set(evM.tiempoInicio, true);
+              }
+            }
+          }
+        }
+        if (mostrarSol) marcarEventosEnMapas(derInfo.eventos);
+        if (mostrarFa) marcarEventosEnMapas(izqInfo.eventos);
+
         const mapaTiempoX = new Map();
         let xAcum = margenInicialX;
         mapaTiempoX.set(tiemposOrdenados[0], xAcum);
@@ -5112,8 +5371,11 @@
           const tAct = tiemposOrdenados[i];
           const dt = tAct - tPrev;
           const esBarra = Math.abs((tAct - anacrusa) / tpc - Math.round((tAct - anacrusa) / tpc)) < 1e-3 && tAct > 1e-3;
-          // 5–6 compases visibles en 844 px manteniendo avance proporcional a la duración real y >=22px entre figuras
-          const dx = Math.max(22, dt * pxPorTiempo) + (esBarra ? 10 : 0);
+          // Espacio extra delante de cada sostenido (accidental o cortesía) para que jamás roce la nota anterior ni su puntillo
+          const minDx = tieneAlteracionEnTiempo.get(tAct)
+            ? (tienePuntilloEnTiempo.get(tPrev) ? 35 : 31)
+            : 22;
+          const dx = Math.max(minDx, dt * pxPorTiempo) + (esBarra ? 10 : 0);
           xAcum += dx;
           mapaTiempoX.set(tAct, xAcum);
         }
@@ -5143,7 +5405,6 @@
 
         function mapearEventosClave(eventos, clave) {
           const pasoLineaMedia = clave === 'sol' ? 34 : 22;
-          const cortesiaVistaPorCompas = new Set();
           return eventos.map(function (ev) {
             const xNota = tiempoAX(ev.tiempoInicio) + 14;
             if (ev.tipo === 'silencio') {
@@ -5171,12 +5432,7 @@
             const detalles = midisOrd.map(function (m, idxM) {
               const diat = midiAPasoDiatonico(m);
               const claseNota = ((m % 12) + 12) % 12;
-              const claveCortesia = ev.compasReal + ':' + claseNota;
-              let esSostenidoCortesia = false;
-              if (diat.sostenido && clasesArmaduraGeom.has(claseNota) && !cortesiaVistaPorCompas.has(claveCortesia)) {
-                esSostenidoCortesia = true;
-                cortesiaVistaPorCompas.add(claveCortesia);
-              }
+              const esSostenidoCortesia = Boolean(diat.sostenido && clasesArmaduraGeom.has(claseNota));
               const yN = pasoAY(diat.pasoDiatonico, clave);
               const linAd = calcularLineasAdicionales(diat.pasoDiatonico, clave).map(function (p) {
                 return { paso: p, y: pasoAY(p, clave) };
@@ -7249,8 +7505,14 @@
         let bpmPorNivel = {};
         let bpmPorCancion = {};
         let progresoCanciones = {};
-        let pasosCompletadosTocando = {}; // clave 'cancionId:nivelId' -> array de índices completados tocando
+        let progresoPorNivel = {};
+        let modoManoPorNivel = {};
+        let pasosCompletadosTocando = {}; // clave 'cancionId:nivelId' -> array de tiemposInicio completados tocando
         let tiempoPracticaPorDia = {};
+        let mostrarNombresNotasPref = true;
+        let mostrarManosYDigitacionPref = true;
+        let vistaTecladoPref = null; // null | 'zoom' | 'mapa88'
+        let ultimaSesionPractica = null; // { cancionId, nivelId }
         let segundosPendientesGuardar = 0;
 
         function claveNivelDe(idC, niv) {
@@ -7387,11 +7649,32 @@
             if (datos.progresoCanciones && typeof datos.progresoCanciones === 'object') {
               progresoCanciones = Object.assign({}, datos.progresoCanciones);
             }
+            if (datos.progresoPorNivel && typeof datos.progresoPorNivel === 'object') {
+              progresoPorNivel = Object.assign({}, datos.progresoPorNivel);
+            }
+            if (datos.modoManoPorNivel && typeof datos.modoManoPorNivel === 'object') {
+              modoManoPorNivel = Object.assign({}, datos.modoManoPorNivel);
+            }
             if (datos.pasosCompletadosTocando && typeof datos.pasosCompletadosTocando === 'object') {
               pasosCompletadosTocando = Object.assign({}, datos.pasosCompletadosTocando);
             }
             if (datos.tiempoPracticaPorDia && typeof datos.tiempoPracticaPorDia === 'object') {
               tiempoPracticaPorDia = Object.assign({}, datos.tiempoPracticaPorDia);
+            }
+            if (typeof datos.mostrarNombresNotasPref === 'boolean') {
+              mostrarNombresNotasPref = datos.mostrarNombresNotasPref;
+            }
+            if (typeof datos.mostrarManosYDigitacionPref === 'boolean') {
+              mostrarManosYDigitacionPref = datos.mostrarManosYDigitacionPref;
+            }
+            if (datos.vistaTecladoPref === 'zoom' || datos.vistaTecladoPref === 'mapa88' || datos.vistaTecladoPref === null) {
+              vistaTecladoPref = datos.vistaTecladoPref;
+            }
+            if (datos.ultimaSesionPractica && typeof datos.ultimaSesionPractica === 'object' && typeof datos.ultimaSesionPractica.cancionId === 'string') {
+              ultimaSesionPractica = {
+                cancionId: datos.ultimaSesionPractica.cancionId,
+                nivelId: normalizarNivel(datos.ultimaSesionPractica.nivelId || 'principiante')
+              };
             }
             if (!opts.modoMano && (datos.modoMano === 'derecha' || datos.modoMano === 'izquierda' || datos.modoMano === 'ambas')) {
               modoMano = datos.modoMano;
@@ -7418,40 +7701,97 @@
           } catch (_) {}
         }
 
+        function calcularProgresoCompasesNivel(cBase, nivId) {
+          const arr = obtenerArregloCancion(cBase, nivId);
+          const pasosNivel = construirLineaTiempo(arr, 'ambas');
+          const claveN = claveNivelDe(cBase.id, nivId);
+          const listaHechos = Array.isArray(pasosCompletadosTocando[claveN]) ? pasosCompletadosTocando[claveN] : [];
+          const setHechos = new Set(listaHechos.map(function (t) { return Number(Number(t).toFixed(4)); }));
+          const porCompas = new Map();
+          for (let i = 0; i < pasosNivel.length; i++) {
+            const p = pasosNivel[i];
+            const numC = Math.max(1, p.compas || 1);
+            if (!porCompas.has(numC)) porCompas.set(numC, { total: 0, hechos: 0 });
+            const infoC = porCompas.get(numC);
+            infoC.total++;
+            if (setHechos.has(Number(p.tiempoInicio.toFixed(4)))) infoC.hechos++;
+          }
+          const totalComp = Math.max(1, arr.totalCompases);
+          let compasesCompletados = 0;
+          let sumaFrac = 0;
+          porCompas.forEach(function (infoC) {
+            if (infoC.total > 0) {
+              if (infoC.hechos >= infoC.total) compasesCompletados++;
+              sumaFrac += Math.min(1, infoC.hechos / infoC.total);
+            }
+          });
+          const pNiv = progresoPorNivel[claveN] || null;
+          const legacy = progresoCanciones[cBase.id] || {};
+          const completada = Boolean((pNiv && pNiv.completada) || (!pNiv && legacy.completada && (!legacy.nivelId || legacy.nivelId === nivId)));
+          const pct = completada
+            ? 100
+            : (listaHechos.length > 0 ? Math.min(99, Math.max(1, Math.round((sumaFrac / totalComp) * 100))) : 0);
+          return {
+            claveNivel: claveN,
+            totalCompases: totalComp,
+            compasesCompletados: compasesCompletados,
+            totalPasos: Math.max(1, pasosNivel.length),
+            pasosHechos: listaHechos.length,
+            porcentaje: pct,
+            completada: completada
+          };
+        }
+
         function guardarStorage() {
-          bpmPorNivel[claveNivelDe(cancion.id, nivelActual)] = bpm;
+          const claveN = claveNivelDe(cancion.id, nivelActual);
+          bpmPorNivel[claveN] = bpm;
           bpmPorCancion[cancion.id] = bpm;
           nivelPorCancion[cancion.id] = nivelActual;
-          const prev = progresoCanciones[cancion.id] || {};
+          modoManoPorNivel[claveN] = modoMano;
+          ultimaSesionPractica = { cancionId: cancion.id, nivelId: nivelActual };
+
+          const prevNiv = progresoPorNivel[claveN] || {};
+          const calc = calcularProgresoCompasesNivel(cancionBase, nivelActual);
           const precisionActual = calcularPrecision();
           const evActG = pasosActivos[indiceEvento] || pasosActivos[0] || null;
-          progresoCanciones[cancion.id] = {
+          const entradaNivel = {
             indiceEvento: indiceEvento,
             compasActual: evActG ? evActG.compas : 1,
+            ultimoCompasTocado: typeof prevNiv.ultimoCompasTocado === 'number' ? prevNiv.ultimoCompasTocado : 1,
+            compasesCompletados: calc.compasesCompletados,
+            totalCompases: calc.totalCompases,
             totalEventosModo: pasosActivos.length,
             modoMano: modoMano,
             nivelId: nivelActual,
             aciertos: aciertos,
             fallos: fallos,
-            completada: Boolean(completadaActual || prev.completada),
+            completada: Boolean(completadaActual || prevNiv.completada),
             mejorPrecision: completadaActual
-              ? Math.max(prev.mejorPrecision || 0, precisionActual)
-              : (prev.mejorPrecision || null)
+              ? Math.max(prevNiv.mejorPrecision || 0, precisionActual)
+              : (prevNiv.mejorPrecision || null)
           };
+          progresoPorNivel[claveN] = entradaNivel;
+          progresoCanciones[cancion.id] = Object.assign({}, entradaNivel);
 
           if (!storage || typeof storage.setItem !== 'function') return;
           try {
             const payload = {
-              version: 4,
+              version: 5,
               cancionId: cancion.id,
               modoMano: modoMano,
               acompanamientoActivo: acompanamientoActivo,
               mostrarNombresPartitura: mostrarNombresPartitura,
+              mostrarNombresNotasPref: mostrarNombresNotasPref,
+              mostrarManosYDigitacionPref: mostrarManosYDigitacionPref,
+              vistaTecladoPref: vistaTecladoPref,
               recordatorioSostenidoPorNivel: recordatorioSostenidoPorNivel,
               bpmPorNivel: bpmPorNivel,
               bpmPorCancion: bpmPorCancion,
               nivelPorCancion: nivelPorCancion,
               progresoCanciones: progresoCanciones,
+              progresoPorNivel: progresoPorNivel,
+              modoManoPorNivel: modoManoPorNivel,
+              ultimaSesionPractica: ultimaSesionPractica,
               pasosCompletadosTocando: pasosCompletadosTocando,
               tiempoPracticaPorDia: tiempoPracticaPorDia,
               sensibilidad: sensibilidad,
@@ -7529,30 +7869,33 @@
           return disp.includes(base) ? base : disp[0];
         }
 
-        function cargarEstadoDeCancion(cBase, reiniciarProgreso, nivelForzado, usarBpmRecomendadoNivel) {
+        function cargarEstadoDeCancion(cBase, reiniciarProgreso, nivelForzado, usarBpmRecomendadoNivel, bpmForzadoOpcional) {
           cancionBase = obtenerCancionPorId(cBase.id);
           nivelActual = normalizarNivelParaObra(cancionBase, nivelForzado || 'principiante');
           nivelPorCancion[cancionBase.id] = nivelActual;
           const c = obtenerArregloCancion(cancionBase, nivelActual);
           cancion = c;
           pasosActivos = construirLineaTiempo(c, modoMano);
-          const bpmGuardadoNivel = bpmPorNivel[claveNivelDe(c.id, nivelActual)];
-          bpm = limitarBpm(
-            usarBpmRecomendadoNivel
-              ? c.bpmRecomendado
-              : (typeof bpmGuardadoNivel === 'number' ? bpmGuardadoNivel : c.bpmRecomendado)
-          );
-          const guardado = progresoCanciones[c.id];
           const claveN = claveNivelDe(c.id, nivelActual);
+          const bpmGuardadoNivel = bpmPorNivel[claveN];
+          bpm = limitarBpm(
+            typeof bpmForzadoOpcional === 'number'
+              ? bpmForzadoOpcional
+              : (usarBpmRecomendadoNivel
+                ? c.bpmRecomendado
+                : (typeof bpmGuardadoNivel === 'number' ? bpmGuardadoNivel : c.bpmRecomendado))
+          );
+          const guardadoNivel = progresoPorNivel[claveN];
+          const guardadoLegacy = progresoCanciones[c.id];
+          const guardado = guardadoNivel || ((guardadoLegacy && (!guardadoLegacy.nivelId || guardadoLegacy.nivelId === nivelActual)) ? guardadoLegacy : null);
           const completadosReales = Array.isArray(pasosCompletadosTocando[claveN]) ? pasosCompletadosTocando[claveN] : [];
-          const tieneProgresoReal = completadosReales.length > 0 || Boolean(guardado && guardado.completada && (!guardado.nivelId || guardado.nivelId === nivelActual));
+          const tieneProgresoReal = completadosReales.length > 0 || Boolean(guardado && guardado.completada);
 
           if (
             !reiniciarProgreso &&
             guardado &&
             typeof guardado === 'object' &&
             (!guardado.modoMano || guardado.modoMano === modoMano) &&
-            (!guardado.nivelId || guardado.nivelId === nivelActual) &&
             (tieneProgresoReal || guardado.aciertos > 0)
           ) {
             if (guardado.completada && guardado.indiceEvento >= pasosActivos.length) {
@@ -7631,7 +7974,8 @@
           return obtenerEstado();
         }
 
-        function cambiarNivel(nuevoNivel, idCancionOpcional) {
+        function cambiarNivel(nuevoNivel, idCancionOpcional, opciones) {
+          const op = opciones || {};
           if (idCancionOpcional && idCancionOpcional !== cancion.id) {
             const cOtra = obtenerCancionPorId(idCancionOpcional);
             nivelPorCancion[cOtra.id] = normalizarNivelParaObra(cOtra, nuevoNivel);
@@ -7640,8 +7984,11 @@
           }
           const niv = normalizarNivelParaObra(cancionBase, nuevoNivel);
           if (niv === nivelActual) return obtenerEstado();
+          const bpmPrevio = bpm;
           nivelPorCancion[cancionBase.id] = niv;
-          cargarEstadoDeCancion(cancionBase, true, niv, true);
+          const mantenerBpm = Boolean(op.mantenerBpm);
+          const reiniciar = op.reiniciarPosicion !== undefined ? Boolean(op.reiniciarPosicion) : true;
+          cargarEstadoDeCancion(cancionBase, reiniciar, niv, !mantenerBpm, mantenerBpm ? bpmPrevio : undefined);
           guardarStorage();
           return obtenerEstado();
         }
@@ -7722,6 +8069,23 @@
           recordatorioSostenidoPorNivel[nivelActual] = Boolean(activo);
           guardarStorage();
           return obtenerEstado();
+        }
+
+        function cambiarPreferenciasUi(prefs) {
+          const p = prefs || {};
+          if (typeof p.mostrarNombresNotas === 'boolean') mostrarNombresNotasPref = p.mostrarNombresNotas;
+          if (typeof p.mostrarManosYDigitacion === 'boolean') mostrarManosYDigitacionPref = p.mostrarManosYDigitacion;
+          if (p.vistaTecladoPref === 'zoom' || p.vistaTecladoPref === 'mapa88' || p.vistaTecladoPref === null) {
+            vistaTecladoPref = p.vistaTecladoPref;
+          }
+          guardarStorage();
+          return obtenerEstado();
+        }
+
+        function obtenerModoManoGuardadoDeNivel(idCancion, nivId) {
+          const claveN = claveNivelDe(idCancion, nivId);
+          const m = modoManoPorNivel[claveN];
+          return (m === 'derecha' || m === 'izquierda' || m === 'ambas') ? m : null;
         }
 
         function configurarBucle(cfg) {
@@ -7846,6 +8210,11 @@
           if (!pasosCompletadosTocando[claveReal].includes(marcaPaso)) {
             pasosCompletadosTocando[claveReal].push(marcaPaso);
           }
+          if (!progresoPorNivel[claveReal]) progresoPorNivel[claveReal] = {};
+          progresoPorNivel[claveReal].ultimoCompasTocado = Math.max(
+            Number(progresoPorNivel[claveReal].ultimoCompasTocado) || 1,
+            evCompletado ? Math.max(1, evCompletado.compas || 1) : 1
+          );
 
           aciertos++;
           segundosAcumulados = 0;
@@ -8376,23 +8745,28 @@
         }
 
         function obtenerResumenCanciones() {
+          const idUlt = (ultimaSesionPractica && ultimaSesionPractica.cancionId) ? ultimaSesionPractica.cancionId : cancionBase.id;
           return CANCIONES.map(function (c) {
-            const g = progresoCanciones[c.id] || {};
             const niv = normalizarNivelParaObra(c, nivelPorCancion[c.id] || 'principiante');
             const arr = obtenerArregloCancion(c, niv);
-            const pasosNivel = construirLineaTiempo(arr, 'ambas');
-            const mismoNivel = !g.nivelId || g.nivelId === niv;
-            const totalRef = Math.max(1, pasosNivel.length);
             const claveN = claveNivelDe(c.id, niv);
-            const completadosReales = Array.isArray(pasosCompletadosTocando[claveN]) ? pasosCompletadosTocando[claveN] : [];
-            const idx = mismoNivel ? Math.min(totalRef - 1, Math.max(0, Number(g.indiceEvento) || 0)) : 0;
-            const compasAct = (mismoNivel && typeof g.compasActual === 'number')
-              ? Math.max(1, Math.min(arr.totalCompases, g.compasActual))
-              : (pasosNivel[idx] ? pasosNivel[idx].compas : 1);
-            // Progreso = SOLO pasos realmente completados tocando (nunca por navegar, arrastrar, bucle o demo)
-            const pct = (mismoNivel && g.completada)
-              ? 100
-              : (completadosReales.length > 0 ? Math.min(99, Math.max(1, Math.round((completadosReales.length / totalRef) * 100))) : 0);
+            const calc = calcularProgresoCompasesNivel(c, niv);
+            const pNiv = progresoPorNivel[claveN] || {};
+            const compasAct = calc.porcentaje > 0
+              ? Math.max(1, Math.min(arr.totalCompases, Number(pNiv.ultimoCompasTocado || pNiv.compasActual) || 1))
+              : 1;
+            const progNivMapa = {};
+            const disp = c.nivelesDisponibles || NIVELES_ORDEN;
+            for (let di = 0; di < disp.length; di++) {
+              const nid = disp[di];
+              const cN = calcularProgresoCompasesNivel(c, nid);
+              progNivMapa[nid] = {
+                porcentaje: cN.porcentaje,
+                compasesCompletados: cN.compasesCompletados,
+                totalCompases: cN.totalCompases,
+                completada: cN.completada
+              };
+            }
             const durSeg = calcularSegundos(arr.totalTiempos, arr.bpmRecomendado);
             return {
               id: c.id,
@@ -8412,10 +8786,12 @@
               duracionTexto: formatearDuracionMmSs(durSeg),
               compas: arr.compas,
               compasActual: compasAct,
-              esUltimaAbierta: c.id === cancionBase.id,
-              completada: Boolean(mismoNivel && g.completada),
-              mejorPrecision: g.mejorPrecision || null,
-              porcentaje: pct
+              compasesCompletados: calc.compasesCompletados,
+              progresoPorNivel: progNivMapa,
+              esUltimaAbierta: c.id === idUlt,
+              completada: calc.completada,
+              mejorPrecision: pNiv.mejorPrecision || null,
+              porcentaje: calc.porcentaje
             };
           });
         }
@@ -8439,6 +8815,9 @@
             modoMano: modoMano,
             acompanamientoActivo: acompanamientoActivo,
             mostrarNombresPartitura: mostrarNombresPartitura,
+            mostrarNombresNotasPref: mostrarNombresNotasPref,
+            mostrarManosYDigitacionPref: mostrarManosYDigitacionPref,
+            vistaTecladoPref: vistaTecladoPref,
             mostrarRecordatorioSostenido: obtenerMostrarRecordatorioSostenido(),
             guiaPracticaVista: guiaPracticaVista,
             pasos: pasosActivos,
@@ -8507,6 +8886,8 @@
           cambiarAcompanamiento: cambiarAcompanamiento,
           cambiarMostrarNombresPartitura: cambiarMostrarNombresPartitura,
           cambiarMostrarRecordatorioSostenido: cambiarMostrarRecordatorioSostenido,
+          cambiarPreferenciasUi: cambiarPreferenciasUi,
+          obtenerModoManoGuardadoDeNivel: obtenerModoManoGuardadoDeNivel,
           marcarGuiaPracticaVista: marcarGuiaPracticaVista,
           configurarBucle: configurarBucle,
           reiniciarCancion: reiniciarCancion,
@@ -8629,15 +9010,19 @@
       let popoverAbierto = null;
 
       function esMovilHorizontal() {
-        return (window.innerHeight || 0) <= 440 && (window.innerWidth || 0) > (window.innerHeight || 0);
+        return (window.innerHeight || 0) <= 460 && (window.innerWidth || 0) > (window.innerHeight || 0);
       }
 
-      // Preferencias visuales (mostrarNombresPartitura restaurada desde localStorage vía motor)
-      let mostrarNombresNotas = true;
-      let mostrarNombresPartitura = motor.obtenerEstado().mostrarNombresPartitura !== false;
-      let mostrarManosYDigitacion = true;
-      let usuarioCambioVistaTeclado = false;
-      let forzar88Teclas = !esMovilHorizontal(); // En móvil horizontal arranca en Zoom zona con minimapa 88; en escritorio 88 teclas
+      // Preferencias visuales restauradas desde localStorage vía motor (persistencia standalone)
+      const _estInitUi = motor.obtenerEstado();
+      let mostrarNombresNotas = _estInitUi.mostrarNombresNotasPref !== false;
+      let mostrarNombresPartitura = _estInitUi.mostrarNombresPartitura !== false;
+      let mostrarManosYDigitacion = _estInitUi.mostrarManosYDigitacionPref !== false;
+      let usuarioCambioVistaTeclado = _estInitUi.vistaTecladoPref !== null;
+      let forzar88Teclas = _estInitUi.vistaTecladoPref === 'mapa88'
+        ? true
+        : (_estInitUi.vistaTecladoPref === 'zoom' ? false : !esMovilHorizontal());
+      let nivelPendienteConfirmar = null;
       let estadoPermisoMicro = 'inactivo'; // 'inactivo' | 'listo' | 'sin_permiso'
       let idCancionSeguir = motor.obtenerEstado().cancionId;
       let contadorAtaquesTactiles = 0;
@@ -8779,6 +9164,41 @@
         barraProcedenciaObra: document.getElementById('barraProcedenciaObra'),
         bloqueProcedenciaNivel: document.getElementById('bloqueProcedenciaNivel'),
         mitadPiano: document.getElementById('mitadPiano'),
+        btnRepetirCompasActual: document.getElementById('btnRepetirCompasActual'),
+        txtAvisoSueloBpm: document.getElementById('txtAvisoSueloBpm'),
+        chipFlotantePractica: document.getElementById('chipFlotantePractica'),
+        overlayPausaMovil: document.getElementById('overlayPausaMovil'),
+        ovBtnVolver: document.getElementById('ovBtnVolver'),
+        ovBtnNivel: document.getElementById('ovBtnNivel'),
+        ovTxtTitulo: document.getElementById('ovTxtTitulo'),
+        ovTxtNivel: document.getElementById('ovTxtNivel'),
+        ovBtnMicro: document.getElementById('ovBtnMicro'),
+        ovPuntoMicro: document.getElementById('ovPuntoMicro'),
+        ovTxtMicro: document.getElementById('ovTxtMicro'),
+        ovBtnBucle: document.getElementById('ovBtnBucle'),
+        ovBtnRepetirCompas: document.getElementById('ovBtnRepetirCompas'),
+        ovBtnManos: document.getElementById('ovBtnManos'),
+        ovIconoMano: document.getElementById('ovIconoMano'),
+        ovTxtMano: document.getElementById('ovTxtMano'),
+        ovBtnVelocidad: document.getElementById('ovBtnVelocidad'),
+        ovTxtBpm: document.getElementById('ovTxtBpm'),
+        ovBtnMapa88: document.getElementById('ovBtnMapa88'),
+        ovBtnAjustes: document.getElementById('ovBtnAjustes'),
+        ovBtnPlayGrande: document.getElementById('ovBtnPlayGrande'),
+        ovTxtPlayGrande: document.getElementById('ovTxtPlayGrande'),
+        ovBtnEscuchar: document.getElementById('ovBtnEscuchar'),
+        ovTxtEscuchar: document.getElementById('ovTxtEscuchar'),
+        ovBtnDetenerDemo: document.getElementById('ovBtnDetenerDemo'),
+        ovBtnInicio: document.getElementById('ovBtnInicio'),
+        ovEstadoDemoPausada: document.getElementById('ovEstadoDemoPausada'),
+        ovInfoNota: document.getElementById('ovInfoNota'),
+        ovInfoDetalle: document.getElementById('ovInfoDetalle'),
+        ovProcedenciaLinea: document.getElementById('ovProcedenciaLinea'),
+        modalConfirmarNivel: document.getElementById('modalConfirmarNivel'),
+        txtMensajeConfirmarNivel: document.getElementById('txtMensajeConfirmarNivel'),
+        btnCancelarCambioNivel: document.getElementById('btnCancelarCambioNivel'),
+        btnConfirmarNivelMantenerTempo: document.getElementById('btnConfirmarNivelMantenerTempo'),
+        btnConfirmarNivelTempoNuevo: document.getElementById('btnConfirmarNivelTempoNuevo'),
         btnReiniciar: document.getElementById('btnReiniciar'),
         btnAbrirGuiaPractica: document.getElementById('btnAbrirGuiaPractica'),
         modalGuiaPractica: document.getElementById('modalGuiaPractica'),
@@ -9182,6 +9602,16 @@
         }
         if (el.btnMicroTop) {
           el.btnMicroTop.classList.toggle('activo', esListo);
+        }
+        if (el.ovPuntoMicro) {
+          el.ovPuntoMicro.classList.toggle('activo', esListo);
+          el.ovPuntoMicro.classList.toggle('error', esSinPermiso);
+        }
+        if (el.ovTxtMicro) {
+          el.ovTxtMicro.textContent = esListo ? 'Micro ON' : (esSinPermiso ? 'Sin permiso' : 'Micro');
+        }
+        if (el.ovBtnMicro) {
+          el.ovBtnMicro.classList.toggle('activo', esListo);
         }
       }
 
@@ -9602,6 +10032,8 @@
         cerrarPopovers();
         if (el.modalAjustesBiblioteca) el.modalAjustesBiblioteca.classList.remove('visible');
         if (el.modalGuiaPractica) el.modalGuiaPractica.classList.remove('visible');
+        if (el.modalConfirmarNivel) el.modalConfirmarNivel.classList.remove('visible');
+        nivelPendienteConfirmar = null;
         cerrarModalCalibracion();
         if (el.tarjetaCancionCompletada) el.tarjetaCancionCompletada.classList.remove('visible');
         if (el.pildoraAvisoPractica) {
@@ -9688,12 +10120,14 @@
         if (!usuarioCambioVistaTeclado) {
           forzar88Teclas = !esMovilHorizontal();
         }
-        // La mano elegida en la obra anterior NO se arrastra: siempre arranca en 'ambas'
-        motor.cambiarModoMano('ambas');
         if (retomar) {
+          const nivRet = motor.obtenerNivelDeCancion(idCancion);
+          const manoRet = motor.obtenerModoManoGuardadoDeNivel(idCancion, nivRet) || 'ambas';
+          motor.cambiarModoMano(manoRet);
           motor.seleccionarCancion(idCancion);
         } else {
-          // Desde biblioteca: siempre nivel por defecto (Principiante/Etapa 1), compás 1 y tempo recomendado de ese nivel
+          // Desde biblioteca: siempre nivel por defecto (Principiante/Etapa 1), compás 1, ambas manos y tempo recomendado de ese nivel
+          motor.cambiarModoMano('ambas');
           motor.seleccionarCancion(idCancion, 'principiante', {
             reiniciarPosicion: true,
             usarBpmRecomendado: true
@@ -9761,7 +10195,7 @@
           if (el.txtSeguirCompositor) el.txtSeguirCompositor.textContent = seguir.compositor;
           if (el.txtSeguirMeta) {
             const estadoAvance = seguir.porcentaje > 0
-              ? ('Compás ' + seguir.compasActual + ' de ' + seguir.totalCompases)
+              ? ('Compás ' + seguir.compasActual + ' de ' + seguir.totalCompases + ' · ' + seguir.porcentaje + ' %')
               : 'Sin empezar';
             el.txtSeguirMeta.innerHTML =
               '<span>Arreglo: <strong>' + seguir.nivel + '</strong></span>' +
@@ -9871,7 +10305,7 @@
         const infoMax = geomReferenciaUnitaria88.porMidi[rango.maxMidi];
         let blancasZona = 16;
         if (infoMin && infoMax && infoMax.centroX > infoMin.centroX) {
-          blancasZona = Math.ceil((infoMax.centroX - infoMin.centroX) / geomReferenciaUnitaria88.anchoBlanca) + 4;
+          blancasZona = Math.ceil((infoMax.centroX - infoMin.centroX) / geomReferenciaUnitaria88.anchoBlanca) + 1;
         }
         // Asegurar además que cualquier acorde simultáneo de 2 manos quepa íntegro
         const pasos = est.pasos || [];
@@ -10077,6 +10511,21 @@
           cont.scrollLeft = 0;
           actualizarMinimapa88(null);
           return;
+        }
+
+        // Si el rango completo de la obra cabe en la pantalla, centrar en la zona de la obra (sin laterales desperdiciados)
+        if (!forzar88Teclas) {
+          const estR = motor.obtenerEstado();
+          const rangoObra = calcularRangoUsadoCancion(estR.cancion);
+          const tOMin = geomPiano88.porMidi[rangoObra.minMidi];
+          const tOMax = geomPiano88.porMidi[rangoObra.maxMidi];
+          if (tOMin && tOMax && (tOMax.x + tOMax.ancho - tOMin.x) <= anchoCont - 6) {
+            const xMidObra = (tOMin.x + tOMax.x + tOMax.ancho) * 0.5;
+            const destObra = Math.max(0, Math.min(Math.max(0, anchoTotal - anchoCont), Math.round(xMidObra - anchoCont * 0.5)));
+            cont.scrollLeft = destObra;
+            actualizarMinimapa88(null);
+            return;
+          }
         }
 
         let minX = Infinity;
@@ -10849,8 +11298,8 @@
             grupo.appendChild(crearSostenidoVectorialSvgEl(cxS, det.y, 8.3, 'currentColor'));
             cuentaSost++;
           } else if (det.sostenido && cubiertoPorArmadura && det.esSostenidoCortesia) {
-            const cxS = x - 12.2 - cuentaSost * 8.0;
-            grupo.appendChild(crearSostenidoVectorialSvgEl(cxS, det.y, 6.2, 'currentColor', 'sostenido-cortesia-svg', {
+            const cxS = x - 12.8 - cuentaSost * 8.6;
+            grupo.appendChild(crearSostenidoVectorialSvgEl(cxS, det.y, 7.4, 'currentColor', 'sostenido-cortesia-svg', {
               'data-cortesia': '1',
               'data-midi': String(det.midi),
               'data-compas': String(item.compasReal)
@@ -11117,22 +11566,34 @@
         const clasesArmaduraObra = obtenerClasesArmadura(c.tonalidad);
         renderizarCabeceraClavesFija(c.compas, geomPartitura, c.tonalidad);
 
-        // En tira continua, garantizar al menos 2 compases completos de anticipación por delante del cursor (35–40%)
+        // En tira continua:
+        // 1) Si la obra entera cabe más estrecha que el ancho visible (ej. Para Elisa 3/8 en 874 px), estirarla suavemente para no dejar crema vacía a la derecha.
+        // 2) Si es más ancha, garantizar al menos 2 compases completos de anticipación por delante del cursor (35–40%).
         if (el.areaPartituraMovil && el.areaPartituraMovil.clientWidth > 200 && geomPartitura.compases.length >= 2) {
           const baseAltoTmp = geomPartitura.altoSvg || ALTO_BASE_AMBAS;
           const altoContTmp = el.areaPartituraMovil.clientHeight || 148;
           const altoDispTmp = Math.min(340, Math.max(112, Math.floor(altoContTmp - 6)));
           const escTmp = Math.min(baseAltoTmp < 140 ? 2.15 : 1.70, altoDispTmp / baseAltoTmp);
-          const anchoLookaheadSvg = (el.areaPartituraMovil.clientWidth * 0.62) / (escTmp || 1);
-          let maxDosCompases = 0;
-          for (let k = 0; k < geomPartitura.compases.length - 1; k++) {
-            const span2 = geomPartitura.compases[k + 1].xFin - geomPartitura.compases[k].xInicio;
-            if (span2 > maxDosCompases) maxDosCompases = span2;
-          }
-          if (maxDosCompases > anchoLookaheadSvg) {
-            const pxBase = geomPartitura.compases.length > 0 ? 36 : 42;
-            const pxAjustado = Math.max(22, Math.floor(pxBase * (anchoLookaheadSvg / maxDosCompases)));
-            geomPartitura = calcularGeometriaPartitura(c, { modoMano: est.modoMano, pxPorTiempo: pxAjustado });
+          const anchoAreaSvg = el.areaPartituraMovil.clientWidth / (escTmp || 1);
+          const pxBase = geomPartitura.compases.length > 0 ? 36 : 42;
+
+          if (geomPartitura.anchoSvg < anchoAreaSvg - 10) {
+            const pxEstirado = Math.min(120, Math.ceil(pxBase * ((anchoAreaSvg - 6) / geomPartitura.anchoSvg)));
+            const gEstirada = calcularGeometriaPartitura(c, { modoMano: est.modoMano, pxPorTiempo: pxEstirado });
+            if (gEstirada.anchoSvg <= anchoAreaSvg + 8) {
+              geomPartitura = gEstirada;
+            }
+          } else {
+            const anchoLookaheadSvg = anchoAreaSvg * 0.62;
+            let maxDosCompases = 0;
+            for (let k = 0; k < geomPartitura.compases.length - 1; k++) {
+              const span2 = geomPartitura.compases[k + 1].xFin - geomPartitura.compases[k].xInicio;
+              if (span2 > maxDosCompases) maxDosCompases = span2;
+            }
+            if (maxDosCompases > anchoLookaheadSvg) {
+              const pxAjustado = Math.max(22, Math.floor(pxBase * (anchoLookaheadSvg / maxDosCompases)));
+              geomPartitura = calcularGeometriaPartitura(c, { modoMano: est.modoMano, pxPorTiempo: pxAjustado });
+            }
           }
         }
 
@@ -11531,7 +11992,9 @@
         const xCursorBase = Math.round(anchoArea * 0.37);
         const rawDesplazamiento = (xCursorBase - xContinuoSvg * esc) + offsetArrastreManualPartitura;
         const minDesp = Math.min(0, anchoArea - anchoPistaPx);
-        const desplazamientoObjetivo = Math.max(minDesp, Math.min(0, rawDesplazamiento));
+        const desplazamientoObjetivo = anchoPistaPx < anchoArea - 4
+          ? Math.round((anchoArea - anchoPistaPx) * 0.5)
+          : Math.max(minDesp, Math.min(0, rawDesplazamiento));
 
         const seguimientoDirecto = (
           xPartituraVisual === null ||
@@ -11725,11 +12188,51 @@
         el.btnPopAjustes.classList.toggle('activo', microActivo);
         if (el.txtEscucharTop && el.btnEscucharTop) {
           const escuchandoAhora = Boolean(demoActiva && estadoUiPractica === 'practicando');
-          el.txtEscucharTop.textContent = escuchandoAhora ? 'Pausar' : 'Escuchar';
+          const demoPausadaAhora = Boolean(!escuchandoAhora && demoPausadaEn !== null);
+          el.txtEscucharTop.textContent = escuchandoAhora ? 'Pausar' : (demoPausadaAhora ? 'Reanudar demo' : 'Escuchar');
           el.btnEscucharTop.classList.toggle('escuchar-activo', escuchandoAhora);
           if (el.iconoEscucharTop && ultimoEscucharIconoUi !== escuchandoAhora) {
             ultimoEscucharIconoUi = escuchandoAhora;
             el.iconoEscucharTop.innerHTML = escuchandoAhora ? SVG_ICONO_PAUSA : SVG_ICONO_NOTA;
+          }
+        }
+        if (el.ovTxtEscuchar) {
+          const escuchandoOv = Boolean(demoActiva && estadoUiPractica === 'practicando');
+          el.ovTxtEscuchar.textContent = escuchandoOv ? 'Pausar' : (demoPausadaEn !== null ? 'Reanudar demo' : 'Escuchar');
+        }
+        if (el.ovBtnDetenerDemo) {
+          el.ovBtnDetenerDemo.classList.toggle('oculto', !(demoActiva || demoPausadaEn !== null));
+        }
+        if (el.ovTxtPlayGrande) {
+          el.ovTxtPlayGrande.textContent = (est.indiceEvento > 0 && !est.completada) ? 'Seguir' : 'Reproducir';
+        }
+        if (el.ovBtnBucle) el.ovBtnBucle.classList.toggle('activo', Boolean(est.bucle.activo));
+        if (el.ovBtnRepetirCompas) {
+          const numCAct = est.eventoActual ? Math.max(1, est.eventoActual.compas || 1) : 1;
+          const esLoop1C = Boolean(est.bucle.activo && est.bucle.compasInicio === numCAct && est.bucle.compasFin === numCAct);
+          el.ovBtnRepetirCompas.classList.toggle('activo', esLoop1C);
+        }
+        if (el.ovBtnManos) el.ovBtnManos.classList.toggle('activo', est.modoMano !== 'ambas');
+        if (el.ovTxtMano) {
+          el.ovTxtMano.textContent = est.modoMano === 'derecha' ? 'Der.' : (est.modoMano === 'izquierda' ? 'Izq.' : 'Ambas');
+        }
+        if (el.ovIconoMano) {
+          el.ovIconoMano.innerHTML = est.modoMano === 'derecha'
+            ? SVG_ICONO_MANO_DER
+            : (est.modoMano === 'izquierda' ? SVG_ICONO_MANO_IZQ : SVG_ICONO_MANO_AMBAS);
+        }
+        if (el.ovTxtBpm) el.ovTxtBpm.textContent = est.bpm + ' BPM';
+        if (el.ovBtnMapa88) el.ovBtnMapa88.textContent = forzar88Teclas ? 'Zoom' : 'Mapa 88';
+        if (el.ovEstadoDemoPausada) {
+          if (demoPausadaEn !== null && !(demoActiva && estadoUiPractica === 'practicando')) {
+            const pDemo = est.pasos[demoPausadaEn.paso] || est.eventoActual;
+            const cDemo = pDemo ? Math.max(1, pDemo.compas || 1) : 1;
+            const nDemo = (pDemo && pDemo.tipo === 'nota' && pDemo.notas.length > 0) ? pDemo.notas.map(midiANombre).join(' + ') : 'Silencio';
+            el.ovEstadoDemoPausada.textContent = 'Demo pausada en Compás ' + cDemo + ' · ' + nDemo + ' — «Reanudar demo» sigue aquí · «Detener» vuelve al inicio';
+            el.ovEstadoDemoPausada.classList.remove('oculto');
+          } else {
+            el.ovEstadoDemoPausada.textContent = '';
+            el.ovEstadoDemoPausada.classList.add('oculto');
           }
         }
         if (el.btnDetenerDemoTop) {
@@ -11746,14 +12249,47 @@
         if (el.chkRecordatorioSostenido) {
           el.chkRecordatorioSostenido.checked = Boolean(est.mostrarRecordatorioSostenido);
         }
+        if (el.chkMostrarNombres) el.chkMostrarNombres.checked = mostrarNombresNotas;
+        if (el.chkMostrarManos) el.chkMostrarManos.checked = mostrarManosYDigitacion;
+        if (el.chkMostrarNombresPartitura) el.chkMostrarNombresPartitura.checked = mostrarNombresPartitura;
+        // Sincronizar cabecera de la obra y progreso por nivel
+        if (el.ovTxtTitulo) el.ovTxtTitulo.textContent = c.tituloCorto || c.titulo;
+        if (el.ovTxtNivel) el.ovTxtNivel.textContent = est.nivelEtiqueta + ' ▾';
+        if (el.ovProcedenciaLinea) {
+          const procOv = c.procedencia || {};
+          const licOv = c.licencia || {};
+          const tipoOv = procOv.tipo === 'original' ? 'Original didáctico' : 'Arreglo propio';
+          el.ovProcedenciaLinea.textContent = tipoOv + ' · ' + (procOv.fuente || '') + ' · ' + (licOv.codigo || '');
+        }
+        if (el.ovInfoNota && el.franjaNotaActual) el.ovInfoNota.textContent = el.franjaNotaActual.textContent;
+        if (el.ovInfoDetalle) {
+          const partesOv = [
+            el.franjaDedoActual ? el.franjaDedoActual.textContent : '',
+            el.franjaDuracionActual ? el.franjaDuracionActual.textContent : '',
+            el.franjaCompasActual ? el.franjaCompasActual.textContent : '',
+            el.franjaSiguienteNota ? el.franjaSiguienteNota.textContent : ''
+          ].filter(Boolean);
+          el.ovInfoDetalle.textContent = partesOv.join(' · ');
+        }
 
         // Popover Velocidad y BPM
         el.txtBpmActual.textContent = est.bpm + ' BPM';
         if (Number(el.sliderBpm.value) !== est.bpm) el.sliderBpm.value = String(est.bpm);
         const pctActual = Math.round((est.bpm / c.bpmRecomendado) * 100);
+        el.btnVel50.textContent = '50 % · ' + limitarBpm(Math.round(c.bpmRecomendado * 0.5));
+        el.btnVel75.textContent = '75 % · ' + limitarBpm(Math.round(c.bpmRecomendado * 0.75));
+        el.btnVel100.textContent = '100 % · ' + c.bpmRecomendado;
         el.btnVel50.classList.toggle('activo-acento', Math.abs(pctActual - 50) <= 5);
         el.btnVel75.classList.toggle('activo-acento', Math.abs(pctActual - 75) <= 5);
         el.btnVel100.classList.toggle('activo-acento', Math.abs(pctActual - 100) <= 5);
+        if (el.txtAvisoSueloBpm) {
+          if (est.bpm <= 20 && Math.round(c.bpmRecomendado * 0.5) < 20) {
+            el.txtAvisoSueloBpm.textContent = 'Suelo mínimo: 20 BPM';
+            el.txtAvisoSueloBpm.classList.remove('oculto');
+          } else {
+            el.txtAvisoSueloBpm.classList.add('oculto');
+          }
+        }
         el.btnModoEspera.classList.toggle('activo', modoPractica === 'espera');
         el.btnModoEscuchar.classList.toggle('activo', modoPractica === 'escuchar');
 
@@ -11813,6 +12349,25 @@
         } else {
           el.pildoraAvisoPractica.textContent = '';
           el.pildoraAvisoPractica.classList.remove('visible');
+        }
+
+        // Chip flotante discreto para móvil horizontal (sin banda permanente)
+        if (el.chipFlotantePractica) {
+          el.chipFlotantePractica.classList.remove('fb-error', 'fb-solto', 'fb-acierto', 'fb-parcial', 'fb-desp');
+          let txtChip = textoPildora;
+          let clsChip = claseFeedback;
+          if (!txtChip && el.avisoDesplazamientoMano && el.avisoDesplazamientoMano.classList.contains('visible')) {
+            txtChip = el.avisoDesplazamientoMano.textContent;
+            clsChip = 'fb-desp';
+          }
+          if (txtChip && estadoUiPractica === 'practicando') {
+            el.chipFlotantePractica.textContent = txtChip;
+            if (clsChip) el.chipFlotantePractica.classList.add(clsChip);
+            el.chipFlotantePractica.classList.add('visible');
+          } else {
+            el.chipFlotantePractica.textContent = '';
+            el.chipFlotantePractica.classList.remove('visible');
+          }
         }
 
         // Tarjeta de obra completada
@@ -12147,14 +12702,16 @@
           alternarPopover('nivel');
         });
 
-        function elegirNivelUi(niv) {
+        function aplicarCambioNivel(niv, mantenerBpm) {
           detenerDemoMelodia(false);
           estadoUiPractica = 'pausa';
           modoPractica = 'espera';
           el.vistaPractica.setAttribute('data-estado', 'pausa');
           soltarTodasLasNotasTactiles();
           offsetArrastreManualPartitura = 0;
-          motor.cambiarNivel(niv);
+          if (el.modalConfirmarNivel) el.modalConfirmarNivel.classList.remove('visible');
+          nivelPendienteConfirmar = null;
+          motor.cambiarNivel(niv, undefined, { mantenerBpm: Boolean(mantenerBpm), reiniciarPosicion: true });
           cerrarPopovers();
           actualizarWakeLock();
           reconstruirPiano88();
@@ -12166,6 +12723,48 @@
             const vis = ev.notas.concat(ev.notasSostenidas || []);
             if (vis.length > 0) centrarPiano88EnNotas(vis);
           }
+          const estPost = motor.obtenerEstado();
+          mostrarAvisoTemporal('Nivel ' + estPost.nivelEtiqueta + ' · ' + estPost.bpm + ' BPM', 2400);
+        }
+
+        function elegirNivelUi(niv) {
+          const est = motor.obtenerEstado();
+          if (niv === est.nivelActual) {
+            cerrarPopovers();
+            return;
+          }
+          const hayProgresoSesion = est.indiceEvento > 0 || est.aciertos > 0 || est.bpm !== est.cancion.bpmRecomendado;
+          const arrDest = est.cancion.niveles && est.cancion.niveles[niv];
+          if (hayProgresoSesion && el.modalConfirmarNivel && arrDest) {
+            nivelPendienteConfirmar = niv;
+            const nomDest = arrDest.nivelEtiqueta || ETIQUETAS_NIVEL[niv] || niv;
+            const bpmDest = arrDest.bpmRecomendado || est.bpm;
+            if (el.txtMensajeConfirmarNivel) {
+              el.txtMensajeConfirmarNivel.textContent =
+                'Cambiar a ' + nomDest + ' te lleva al inicio de ese nivel (tu progreso de ' + est.nivelEtiqueta +
+                ' queda guardado aparte). Tempo actual: ' + est.bpm + ' BPM · Tempo de ' + nomDest + ': ' + bpmDest + ' BPM.';
+            }
+            cerrarPopovers();
+            el.modalConfirmarNivel.classList.add('visible');
+            return;
+          }
+          aplicarCambioNivel(niv, false);
+        }
+        if (el.btnCancelarCambioNivel) {
+          el.btnCancelarCambioNivel.addEventListener('click', function () {
+            nivelPendienteConfirmar = null;
+            if (el.modalConfirmarNivel) el.modalConfirmarNivel.classList.remove('visible');
+          });
+        }
+        if (el.btnConfirmarNivelMantenerTempo) {
+          el.btnConfirmarNivelMantenerTempo.addEventListener('click', function () {
+            if (nivelPendienteConfirmar) aplicarCambioNivel(nivelPendienteConfirmar, true);
+          });
+        }
+        if (el.btnConfirmarNivelTempoNuevo) {
+          el.btnConfirmarNivelTempoNuevo.addEventListener('click', function () {
+            if (nivelPendienteConfirmar) aplicarCambioNivel(nivelPendienteConfirmar, false);
+          });
         }
         el.btnNivelPrincipiante.addEventListener('click', function () { elegirNivelUi('principiante'); });
         el.btnNivelIntermedio.addEventListener('click', function () { elegirNivelUi('intermedio'); });
@@ -12208,6 +12807,7 @@
           el.btnAlternarZoomTeclado.addEventListener('click', function () {
             usuarioCambioVistaTeclado = true;
             forzar88Teclas = !forzar88Teclas;
+            motor.cambiarPreferenciasUi({ vistaTecladoPref: forzar88Teclas ? 'mapa88' : 'zoom' });
             if (el.chkVista88Completa) el.chkVista88Completa.checked = forzar88Teclas;
             reconstruirPiano88();
             renderizarPractica();
@@ -12217,6 +12817,47 @@
               if (visZ.length > 0) centrarPiano88EnNotas(visZ);
             }
           });
+        }
+
+        // Overlay de pausa para móvil horizontal
+        if (el.ovBtnVolver) el.ovBtnVolver.addEventListener('click', function () { volverABiblioteca(); });
+        if (el.ovBtnNivel) el.ovBtnNivel.addEventListener('click', function (e) { e.stopPropagation(); alternarPopover('nivel'); });
+        if (el.ovBtnMicro) el.ovBtnMicro.addEventListener('click', function () { alternarMicrofono(); });
+        if (el.ovBtnBucle) el.ovBtnBucle.addEventListener('click', function (e) { e.stopPropagation(); alternarPopover('bucle'); });
+        if (el.ovBtnManos) el.ovBtnManos.addEventListener('click', function (e) { e.stopPropagation(); alternarPopover('mano'); });
+        if (el.ovBtnVelocidad) el.ovBtnVelocidad.addEventListener('click', function (e) { e.stopPropagation(); alternarPopover('velocidad'); });
+        if (el.ovBtnAjustes) el.ovBtnAjustes.addEventListener('click', function (e) { e.stopPropagation(); alternarPopover('ajustes'); });
+        if (el.ovBtnMapa88) {
+          el.ovBtnMapa88.addEventListener('click', function () {
+            if (el.btnAlternarZoomTeclado) el.btnAlternarZoomTeclado.click();
+          });
+        }
+        if (el.ovBtnPlayGrande) {
+          el.ovBtnPlayGrande.addEventListener('click', function () {
+            if (el.btnPlayPractica) el.btnPlayPractica.click();
+          });
+        }
+        if (el.ovBtnEscuchar) {
+          el.ovBtnEscuchar.addEventListener('click', function () {
+            if (el.btnEscucharTop) el.btnEscucharTop.click();
+          });
+        }
+        if (el.ovBtnDetenerDemo) {
+          el.ovBtnDetenerDemo.addEventListener('click', function () {
+            detenerDemoYVolverAlInicio();
+          });
+        }
+        if (el.ovBtnInicio) {
+          el.ovBtnInicio.addEventListener('click', function () {
+            if (el.btnVolverInicioTop) el.btnVolverInicioTop.click();
+          });
+        }
+        if (el.mitadPiano) {
+          el.mitadPiano.addEventListener('pointerdown', function () {
+            if (pantallaActual === 'practica' && estadoUiPractica === 'practicando' && (demoActiva || microActivo)) {
+              pausarPractica();
+            }
+          }, true);
         }
 
         el.piano88Scroll.addEventListener('scroll', function () {
@@ -12256,24 +12897,49 @@
         // Cierre fiable de popovers al primer toque fuera en iOS Safari (donde click no dispara sin cursor:pointer o tras preventDefault en teclas)
         document.addEventListener('pointerdown', function (e) {
           if (!popoverAbierto) return;
-          if (e.target && e.target.closest && (e.target.closest('.popover-blanco') || e.target.closest('#barraSuperiorPiano'))) {
+          if (e.target && e.target.closest && (e.target.closest('.popover-blanco') || e.target.closest('#barraSuperiorPiano') || e.target.closest('#overlayPausaMovil'))) {
             return;
           }
           cerrarPopovers();
         }, true);
 
-        // Popover 1: Bucle (cierre automático al activar/desactivar)
-        el.chkBucleActivo.addEventListener('change', function () {
+        // Popover 1: Bucle (cierre automático al activar/desactivar, sin estirar partitura)
+        function alternarRepetirCompasActual() {
+          const est = motor.obtenerEstado();
+          const cAct = est.eventoActual ? Math.max(1, est.eventoActual.compas || 1) : 1;
+          const yaEsLoop1C = Boolean(est.bucle.activo && est.bucle.compasInicio === cAct && est.bucle.compasFin === cAct);
           motor.configurarBucle({
-            activo: el.chkBucleActivo.checked,
+            activo: !yaEsLoop1C,
+            compasInicio: cAct,
+            compasFin: cAct,
+            reiniciarContador: true
+          });
+          offsetArrastreManualPartitura = 0;
+          ultimaFirmaBucleSvg = '';
+          if (yaEsLoop1C) xPartituraVisual = null;
+          sincronizarSelectoresBucleUi();
+          actualizarCajaBucleSvg();
+          cerrarPopovers();
+          renderizarPractica(0.016, true);
+        }
+        if (el.btnRepetirCompasActual) el.btnRepetirCompasActual.addEventListener('click', alternarRepetirCompasActual);
+        if (el.ovBtnRepetirCompas) el.ovBtnRepetirCompas.addEventListener('click', alternarRepetirCompasActual);
+
+        el.chkBucleActivo.addEventListener('change', function () {
+          const activar = el.chkBucleActivo.checked;
+          motor.configurarBucle({
+            activo: activar,
             compasInicio: Number(el.selBucleInicio.value),
             compasFin: Number(el.selBucleFin.value),
             reiniciarContador: true
           });
+          offsetArrastreManualPartitura = 0;
+          ultimaFirmaBucleSvg = '';
+          if (!activar) xPartituraVisual = null;
           sincronizarSelectoresBucleUi();
           actualizarCajaBucleSvg();
           cerrarPopovers();
-          renderizarPractica();
+          renderizarPractica(0.016, true);
         });
 
         el.selBucleInicio.addEventListener('change', function () {
@@ -12312,7 +12978,11 @@
 
         function fijarPorcentajeVelocidad(pct) {
           const rec = motor.obtenerEstado().cancion.bpmRecomendado;
-          motor.cambiarBpm(Math.round((rec * pct) / 100));
+          const objetivoRaw = Math.round((rec * pct) / 100);
+          motor.cambiarBpm(objetivoRaw);
+          if (objetivoRaw < 20) {
+            mostrarAvisoTemporal('Suelo mínimo de tempo: 20 BPM', 2600);
+          }
           cerrarPopovers();
           renderizarPractica();
         }
@@ -12431,8 +13101,10 @@
           renderizarPractica();
         });
 
+        el.chkMostrarNombres.checked = mostrarNombresNotas;
         el.chkMostrarNombres.addEventListener('change', function () {
           mostrarNombresNotas = el.chkMostrarNombres.checked;
+          motor.cambiarPreferenciasUi({ mostrarNombresNotas: mostrarNombresNotas });
           renderizarPractica();
         });
 
@@ -12450,8 +13122,10 @@
           });
         }
 
+        el.chkMostrarManos.checked = mostrarManosYDigitacion;
         el.chkMostrarManos.addEventListener('change', function () {
           mostrarManosYDigitacion = el.chkMostrarManos.checked;
+          motor.cambiarPreferenciasUi({ mostrarManosYDigitacion: mostrarManosYDigitacion });
           renderizarPractica();
         });
 
@@ -12459,6 +13133,7 @@
         el.chkVista88Completa.addEventListener('change', function () {
           usuarioCambioVistaTeclado = true;
           forzar88Teclas = el.chkVista88Completa.checked;
+          motor.cambiarPreferenciasUi({ vistaTecladoPref: forzar88Teclas ? 'mapa88' : 'zoom' });
           reconstruirPiano88();
           renderizarPractica();
           const evZ = motor.obtenerEstado().eventoActual;
@@ -12558,10 +13233,12 @@
         let xArrastreInicio = 0;
         let xBaseScrubSvg = 0;
 
+        let estabaPracticandoAlTocarPartitura = false;
         el.areaPartituraMovil.addEventListener('pointerdown', function (e) {
           if (!geomPartitura) return;
           if (e.target && e.target.closest && e.target.closest('.tirador-bucle-svg')) return;
-          if (estadoUiPractica === 'practicando') {
+          estabaPracticandoAlTocarPartitura = (estadoUiPractica === 'practicando');
+          if (estabaPracticandoAlTocarPartitura) {
             pausarPractica();
           }
           liberarTeclasAncladas();
@@ -12694,6 +13371,14 @@
         }
         window.addEventListener('resize', manejarCambioTamano);
         window.addEventListener('orientationchange', manejarCambioTamano);
+
+        // Persistencia inmediata al pasar a segundo plano o cerrar app standalone (iOS Safari)
+        document.addEventListener('visibilitychange', function () {
+          if (document.visibilityState === 'hidden') motor.guardarStorage();
+        });
+        window.addEventListener('pagehide', function () {
+          motor.guardarStorage();
+        });
 
         renderizarBiblioteca();
         reconstruirPiano88();

@@ -1882,7 +1882,7 @@ function crearMiniDomDesdeHtml(html) {
     assert.ok(ratioContraste('#12100E', '#2BA89C') >= 6.0, 'Contraste pastilla derecha >= 6.0:1');
     assert.ok(ratioContraste('#12100E', '#DF7B2A') >= 6.0, 'Contraste pastilla izquierda >= 6.0:1');
     assert.ok(ratioContraste('#968C7F', '#24201C') >= 4.5, 'Contraste --marfil-tenue sobre #24201C >= 4.5:1');
-    assert.ok(/@media\s*\(max-height:\s*440px\)[\s\S]*?\.btn-nivel-top[\s\S]*?max-width:\s*192px/i.test(html), '.btn-nivel-top en móvil horizontal debe compactarse a max-width: 192px para que quepan los 10 botones en 844px');
+    assert.ok(/@media\s*\(max-height:\s*460px\)[\s\S]*?#overlayPausaMovil\s*\{\s*display:\s*flex;/i.test(html), 'En móvil horizontal (<=460px) el menú debe abrirse como #overlayPausaMovil en pausa');
 
     // Abrir Himno de la Alegría (índice 3) en 844x390 y comprobar 5–6 compases visibles en 760px + clamping inicio/fin
     const listaBib = domH.documentMock.getElementById('listaCancionesBiblioteca');
@@ -2301,11 +2301,11 @@ function crearMiniDomDesdeHtml(html) {
       .replace(/@media\s*\(hover:\s*hover\)\s*and\s*\(pointer:\s*fine\)\s*\{[\s\S]*?\n\s*\}/gi, '');
     assert.strictEqual(/:hover\b/i.test(cssSinHoverMedia), false, 'Ninguna regla :hover suelta fuera de @media (hover: hover)');
     assert.ok(/padding-bottom:\s*max\(22px,\s*env\(safe-area-inset-bottom\)\)/i.test(html), '.mitad-piano debe reservar margen inferior protector de 22px');
-    const bloqueCompacto440 = (html.match(/@media\s*\(max-height:\s*440px\)\s*\{[\s\S]*?<\/style>/i) || [''])[0];
-    assert.ok(/\.sufijo-bpm\s*\{\s*display:\s*none;/i.test(bloqueCompacto440), 'En móvil horizontal (<=440px) .sufijo-bpm debe ocultarse para dar holgura a los 10 botones');
-    assert.ok(/\.barra-piano-top[\s\S]*?gap:\s*3px/i.test(bloqueCompacto440), '.barra-piano-top compacta gap a 3px en <=440px');
-    assert.ok(/\.ico-ctrl\s*\{\s*width:\s*1[12]px;\s*height:\s*1[12]px;/i.test(bloqueCompacto440), '.ico-ctrl se ajusta a 11–12px en <=440px');
-    assert.ok(/\.mitad-piano[\s\S]*?padding-bottom:\s*max\((?:6|22)px,\s*env\(safe-area-inset-bottom\)\)/i.test(bloqueCompacto440), '.mitad-piano mantiene margen inferior safe-area en <=440px');
+    const bloqueCompacto460 = (html.match(/@media\s*\(max-height:\s*460px\)\s*\{[\s\S]*?<\/style>/i) || [''])[0];
+    assert.ok(/\.sufijo-bpm\s*\{\s*display:\s*none;/i.test(bloqueCompacto460), 'En móvil horizontal (<=460px) .sufijo-bpm debe ocultarse');
+    assert.ok(/\.barra-piano-top[\s\S]*?display:\s*none/i.test(bloqueCompacto460), 'En móvil horizontal (<=460px) no debe haber cabecera permanente');
+    assert.ok(/\.ico-ctrl\s*\{\s*width:\s*1[12]px;\s*height:\s*1[12]px;/i.test(bloqueCompacto460), '.ico-ctrl se ajusta a 11–12px en <=460px');
+    assert.ok(/\.mitad-piano[\s\S]*?padding-bottom:\s*0/i.test(bloqueCompacto460), '.mitad-piano elimina la franja negra inferior en <=460px');
 
     // 2) Iconos SVG reconocibles presentes en TODOS los controles principales de cabecera y en las 3 opciones de mano
     const idsConIcono = [
@@ -2466,8 +2466,11 @@ function crearMiniDomDesdeHtml(html) {
       'Cambiar de mano durante Escuchar DEBE conservar el Compás 2 sin reiniciar al compás 1: ' + dom18.documentMock.getElementById('franjaCompasActual').textContent);
     assert.strictEqual(dom18.documentMock.getElementById('txtManoTopLabel').textContent, 'Der.');
 
-    // Usar también nivel Intermedio y pulsar Practicar en Obra A (sin tocar ninguna nota)
+    // Usar también nivel Intermedio (confirmando modal si aparece aviso de cambio de nivel a mitad) y pulsar Practicar en Obra A
     dom18.documentMock.getElementById('btnNivelIntermedio').click();
+    if (dom18.documentMock.getElementById('modalConfirmarNivel').classList.contains('visible')) {
+      dom18.documentMock.getElementById('btnConfirmarNivelTempoNuevo').click();
+    }
     dom18.documentMock.getElementById('btnPlayPractica').click();
     assert.ok(capaManos18.children.length >= 1, 'Manos visibles durante Practicar');
 
@@ -2673,15 +2676,16 @@ function crearMiniDomDesdeHtml(html) {
     assert.ok(/#vista-practica\[data-mano="derecha"\]\s+\.mitad-partitura/i.test(html), 'En 1 mano debe encoger .mitad-partitura para recuperar espacio para el teclado');
   });
 
-  // 25. Sostenido de cortesía «Recordatorio ♯» (1.ª alterada por compás, activo por defecto en Principiante, OFF en Intermedio)
-  probar('F2.25 — Sostenido de cortesía «Recordatorio ♯»: solo 1.ª alterada por compás, ON en Principiante, OFF en Intermedio y armadura/etiqueta intactas', function () {
+  // 25. Sostenido de cortesía «Recordatorio ♯» (EN CADA alterada con armadura, activo por defecto en Principiante, OFF en Intermedio)
+  probar('F2.25 — Sostenido de cortesía «Recordatorio ♯»: delante de cada nota alterada con armadura, ON en Principiante, OFF en Intermedio y armadura/etiqueta intactas', function () {
     assert.ok(html.includes('id="chkRecordatorioSostenido"') && html.includes('Recordatorio ♯'));
     const himnoP = PianoCore.obtenerArregloCancion(PianoCore.obtenerCancionPorId('himno-alegria'), 'principiante');
     const gH = PianoCore.calcularGeometriaPartitura(himnoP);
     const faComp1 = gH.notasSol.filter(function (n) { return n.tipo === 'nota' && n.compasReal === 1 && n.midi === 66; });
     assert.strictEqual(faComp1.length, 2, 'Compás 1 de Himno tiene 2 Fa#4');
     assert.strictEqual(faComp1[0].notasDetalle[0].esSostenidoCortesia, true, 'El 1.er Fa#4 de c.1 debe llevar sostenido de cortesía');
-    assert.strictEqual(faComp1[1].notasDetalle[0].esSostenidoCortesia, false, 'El 2.º Fa#4 de c.1 NO debe repetir el sostenido de cortesía');
+    assert.strictEqual(faComp1[1].notasDetalle[0].esSostenidoCortesia, true, 'El 2.º Fa#4 de c.1 TAMBIÉN debe llevar sostenido de cortesía');
+    assert.ok(faComp1[1].x - faComp1[0].x >= 30, 'Espaciado >=30 px delante del sostenido para no rozar la nota anterior');
     assert.strictEqual(faComp1[0].nombreCorto, 'Fa#4', 'La etiqueta Fa#4 se conserva');
 
     const mRec = PianoCore.crearMotorPractica({ cancionId: 'himno-alegria', storage: crearStorageMemoria() });
@@ -2716,6 +2720,73 @@ function crearMiniDomDesdeHtml(html) {
     assert.ok(html.includes('id="barraProcedenciaObra"') && html.includes('id="bloqueProcedenciaNivel"'), 'Procedencia visible dentro de la obra');
     assert.ok(/#vista-practica\[data-escuchando="1"\]\s+#controlesIzquierdaPracticando\s*\{\s*display:\s*none;/i.test(html), 'Ocultar pausa duplicada durante Escuchar');
     assert.ok(/\.popover-blanco[\s\S]*?overflow-x:\s*hidden/i.test(html), 'Popover de ajustes acotado sin recorte horizontal');
+  });
+
+  // 28. Pantalla completa 50/50 en móvil horizontal (874×402 / 852×393), overlay al pausar y scroll de ajustes
+  probar('F2.28 — Móvil horizontal 50/50 (874×402 / 852×393): sin franja negra, overlay con iconos, procedencia en 1 línea y ajustes con scroll interno', function () {
+    assert.ok(html.includes('id="overlayPausaMovil"') && html.includes('id="ovBtnPlayGrande"') && html.includes('id="ovProcedenciaLinea"'));
+    assert.ok(html.includes('id="chipFlotantePractica"') && html.includes('id="ovBtnRepetirCompas"'));
+    const bloque460 = (html.match(/@media\s*\(max-height:\s*460px\)\s*\{[\s\S]*?<\/style>/i) || [''])[0];
+    assert.ok(/\.mitad-partitura[\s\S]*?flex:\s*1\s+1\s+50%/i.test(bloque460));
+    assert.ok(/\.mitad-piano[\s\S]*?flex:\s*1\s+1\s+50%/i.test(bloque460));
+    assert.ok(/\.popover-blanco[\s\S]*?overflow-y:\s*auto/i.test(bloque460));
+    assert.ok(/\.mitad-piano\.modo-zoom\s+\.tecla88\.blanca\.fuera-rango[\s\S]*?opacity:\s*1/i.test(html), 'Sin laterales oscurecidos en zoom');
+  });
+
+  // 29. Bloque 4: progreso independiente por nivel y por compases realmente tocados + «Seguir practicando» coherente
+  probar('F2.29 — Bloque 4: progreso por compases realmente tocados, niveles independientes y «Seguir practicando» coherente', function () {
+    const st = crearStorageMemoria();
+    const m = PianoCore.crearMotorPractica({ cancionId: 'cinco-dedos', modoMano: 'derecha', storage: st });
+    m.cambiarBpm(120);
+    // Ir a paso 6 sin tocar NO suma progreso ni compases
+    m.irAEvento(6);
+    let rC = m.obtenerResumenCanciones().find(function (r) { return r.id === 'cinco-dedos'; });
+    assert.strictEqual(rC.porcentaje, 0);
+    assert.strictEqual(rC.compasesCompletados, 0);
+    assert.strictEqual(rC.compasActual, 1);
+
+    // Completar el compás 1 de cinco-dedos (4 negras: Do4, Re4, Mi4, Fa4)
+    m.irAEvento(0);
+    for (let k = 0; k < 4; k++) {
+      const ev = m.obtenerEstado().eventoActual;
+      m.procesarTick({ dt: ev.tiempos * 0.5 + 0.05, notasTactiles: Array.from(ev.notas), microActivo: false });
+      m.procesarTick({ dt: 0.02, notasTactiles: [], microActivo: false });
+    }
+    rC = m.obtenerResumenCanciones().find(function (r) { return r.id === 'cinco-dedos'; });
+    assert.ok(rC.porcentaje > 0 && rC.compasesCompletados >= 1, 'Debe registrar al menos 1 compás completado en Etapa 1');
+    assert.strictEqual(rC.progresoPorNivel.intermedio.porcentaje, 0, 'Etapa 2 debe seguir independiente al 0%');
+
+    // Cambiar a Intermedio (Etapa 2) manteniendo BPM personalizado
+    m.cambiarNivel('intermedio', undefined, { mantenerBpm: true, reiniciarPosicion: true });
+    assert.strictEqual(m.obtenerEstado().bpm, 120, 'mantenerBpm: true debe conservar 120 BPM');
+    const rC2 = m.obtenerResumenCanciones().find(function (r) { return r.id === 'cinco-dedos'; });
+    assert.strictEqual(rC2.porcentaje, 0, 'Intermedio arranca al 0%');
+    assert.strictEqual(rC2.progresoPorNivel.principiante.compasesCompletados >= 1, true, 'Progreso de Principiante sigue intacto');
+  });
+
+  // 30. Bloque 4: suelo real 20 BPM (50% de Para Elisa = 21 BPM) + persistencia standalone completa
+  probar('F2.30 — Bloque 4: 50% real (21 BPM en Para Elisa 42 BPM), modal cambio nivel, demo pausada clara y persistencia standalone', function () {
+    assert.strictEqual(PianoCore.limitarBpm(21), 21, '50% de 42 BPM (21 BPM) debe permitirse sin subirlo a 40');
+    assert.strictEqual(PianoCore.limitarBpm(10), 20, 'Suelo mínimo 20 BPM');
+    assert.ok(html.includes('id="modalConfirmarNivel"') && html.includes('id="txtAvisoSueloBpm"'));
+    assert.ok(html.includes('id="ovEstadoDemoPausada"') && html.includes('Reanudar demo'));
+
+    const st = crearStorageMemoria();
+    const m1 = PianoCore.crearMotorPractica({ cancionId: 'para-elisa', storage: st });
+    m1.cambiarModoMano('derecha');
+    m1.cambiarMostrarRecordatorioSostenido(false);
+    m1.cambiarPreferenciasUi({ mostrarNombresNotas: false, mostrarManosYDigitacion: false, vistaTecladoPref: 'mapa88' });
+    m1.cambiarBpm(21);
+
+    const m2 = PianoCore.crearMotorPractica({ storage: st });
+    const e2 = m2.obtenerEstado();
+    assert.strictEqual(e2.cancionId, 'para-elisa');
+    assert.strictEqual(e2.modoMano, 'derecha');
+    assert.strictEqual(e2.bpm, 21);
+    assert.strictEqual(e2.mostrarRecordatorioSostenido, false);
+    assert.strictEqual(e2.mostrarNombresNotasPref, false);
+    assert.strictEqual(e2.mostrarManosYDigitacionPref, false);
+    assert.strictEqual(e2.vistaTecladoPref, 'mapa88');
   });
 
   console.log('\n--------------------------------------------------------------------');

@@ -130,3 +130,20 @@ Construir una webapp personal, 100 % gratuita, privada y en español (notas `Do,
   7. **Para Elisa en `3/8`:** compás original `3/8` (anacrusa `0,5t`, compás final `1,5t`) en los 3 niveles y etiquetas de nota con octava exacta (`Mi5`, `Re#5`, `Fa#4`, `La2`) en partitura y teclas.
   8. **Controles limpios en `844×390`:** ocultado botón de pausa duplicado durante `Escuchar` (`data-escuchando="1"`), fallback del reloj demo a `performance.now()` si `AudioContext` no está en `running`, y `#popover-ajustes` acotado dentro de `844 px` (`right: 836`).
   9. **Suites y Checker en verde:** `validador_musical.js` (`6/6` obras, `15/15` arreglos, `12/12` doradas), `verificar_fase1.js` (`18/18`), `verificar_fase2.js` (`30/30`, incluidas `F2.24`–`F2.27`). Checker en Chrome real `844×390`: **5/5**.
+
+### Pantalla completa 50/50 móvil horizontal + Bloque 4 · Progreso y estado (Aprobado Checker Chrome `874×402` y `852×393`: **5/5**)
+- **Pantalla completa móvil horizontal (`@media (max-height: 460px)` — iPhone 17 `874×402`, iPhone 15 `852×393`, `844×390`):**
+  1. Cero franja negra inferior (`pianoBottomGapPx: 0`) y reparto exacto **50 % partitura / 50 % teclado** (`42 % / 58 %` con una sola mano).
+  2. Sin cabecera, sin banda de texto, sin fila de procedencia y sin minimapa permanentes; todo pasa a `#overlayPausaMovil` (se abre al pausar o tocar partitura/teclado y desaparece al reanudar) con iconos, `▶ Reproducir` grande, datos de nota/dedo/compás/siguiente y procedencia en 1 línea.
+  3. Chip flotante discreto `#chipFlotantePractica` para avisos en vivo (parcial de acorde, error, soltar pronto, desplazamiento) sin consumir alto fijo.
+  4. Teclado a ancho completo (`51,4 px` en `874×402`, `50,1 px` en `852×393`) sin laterales oscurecidos en modo Zoom (`opacity: 1`); `Mapa 88` opcional en el overlay.
+  5. Sostenido de cortesía delante de **cada** nota alterada de armadura (`9/9` `Fa#4` en *Himno* Principiante, tamaño `7,4`, separación extra `minDx = 31–35 px` sin rozar la nota anterior).
+  6. Obras cortas estiradas suavemente para llenar el ancho visible sin crema vacía a la derecha.
+  7. Panel `#popover-ajustes` con altura máxima de pantalla y `overflow-y: auto` (`top: 6`, `bottom: 350`, `fits: true` en `393` y `402`).
+- **Bloque 4 · Progreso y estado:**
+  8. Progreso por **compases realmente tocados** independiente por nivel (`progresoPorNivel`, `calcularProgresoCompasesNivel`), sin contar demo ni saltos; «Seguir practicando» coherente con compás y nivel.
+  9. Bucle de 1 compás (`#btnRepetirCompasActual` / `#ovBtnRepetirCompas`) sin estirar la partitura y restauración limpia al desactivar.
+  10. Modal `#modalConfirmarNivel` al cambiar de nivel a mitad (opción de usar tempo del nivel o mantener tempo actual) + suelo real `20 BPM` (`50 %` de *Para Elisa* `42 BPM` = `21 BPM`).
+  11. Demo pausada explícita (`Reanudar demo`, `Detener`, compás y nota exacta en `#ovEstadoDemoPausada`).
+  12. Persistencia completa standalone (`CLAVE_STORAGE` v5 + `visibilitychange` + `pagehide`): ajustes, `Recordatorio ♯`, nombres, manos, vista de teclado, `modoManoPorNivel`, nivel, BPM y progreso por nivel.
+- **Suites y Checker en verde:** `validador_musical.js` (`6/6`, `15/15`, `12/12`), `verificar_fase1.js` (`18/18`), `verificar_fase2.js` (`33/33`, incluidas `F2.28`–`F2.30`). Checker real en Chrome `874×402` y `852×393`: **5/5**.
